@@ -352,6 +352,7 @@ body {
   position: relative;
   border-bottom: 1px solid var(--border);
   min-height: 0;
+  overflow: hidden;
 }
 .month-week:last-child { border-bottom: 0; }
 
@@ -423,6 +424,8 @@ body {
   position: absolute;
   top: 26px; left: 0; right: 0; bottom: 0;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
   pointer-events: none;
   z-index: 1;
 }
@@ -1349,6 +1352,9 @@ body {
   }
 
   .main { border-left: 0; }
+
+  .month-grid { overflow-y: auto; }
+  .month-week { min-height: 92px; }
 
   .agenda { padding: 8px 14px 28px; }
   .agenda-items { padding-left: 0; gap: 4px; }
