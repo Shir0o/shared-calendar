@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/Shir0o/shared-calendar/compare/v1.2.0...v1.2.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ui:** prevent month cell clipping and week-row overflow ([#80](https://github.com/Shir0o/shared-calendar/issues/80)) ([93eb382](https://github.com/Shir0o/shared-calendar/commit/93eb382d7b43b6201ebff4f0edda220cfddd0dbf))
+
 ## [1.2.0](https://github.com/Shir0o/shared-calendar/compare/v1.1.1...v1.2.0) (2026-11-25)
 
 
