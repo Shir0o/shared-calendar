@@ -216,12 +216,16 @@ const MonthWeek = ({ days, events, cursor, today, onPickEvent, onPickMore, onMov
         {visibleIdx.map((i) => {
           const day = days[i];
           const list = singles(day);
-          const limit = density === 'compact' ? 5 : density === 'spacious' ? 3 : 4;
+          const dayBarTop = placed.reduce(
+            (max, p) => (p.startIdx <= i && i < p.endIdx ? Math.max(max, p.lane + 1) : max),
+            0,
+          );
+          const baseLimit = density === 'compact' ? 5 : density === 'spacious' ? 3 : 4;
+          const limit = Math.max(0, baseLimit - dayBarTop);
           const shown = list.slice(0, limit);
           const hidden = list.length - shown.length;
-          const barTop = lanes.length;
           return (
-            <div key={i} className="month-single-col" style={{ paddingTop: barTop * 22 + 4 }}>
+            <div key={i} className="month-single-col" style={{ paddingTop: dayBarTop * 22 + 4 }}>
               {shown.map((ev) => {
                 const cat = CAT_BY_ID[ev.cat];
                 return (
