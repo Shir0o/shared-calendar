@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.2](https://github.com/Shir0o/shared-calendar/compare/v1.2.1...v1.2.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** bump websocket-driver override in mcp (alerts [#98](https://github.com/Shir0o/shared-calendar/issues/98)-[#102](https://github.com/Shir0o/shared-calendar/issues/102)) ([#91](https://github.com/Shir0o/shared-calendar/issues/91)) ([f0c9b68](https://github.com/Shir0o/shared-calendar/commit/f0c9b68a1b643ce3a48a3cb0193b1c04a6721dee))
+* **ui:** add settings sliders icon and panel accessibility ([#93](https://github.com/Shir0o/shared-calendar/issues/93)) ([6a92260](https://github.com/Shir0o/shared-calendar/commit/6a922604a0139873a546ac0c1b5de075beef1e49))
+
 ## [1.2.1](https://github.com/Shir0o/shared-calendar/compare/v1.2.0...v1.2.1) (2026-11-29)
 
 
