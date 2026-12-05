@@ -1,7 +1,7 @@
 // Trimmed appearance/calendar tweaks panel, persisted to localStorage (per-user
 // preference, not shared). Replaces the design's host-protocol tweaks shell.
 /* eslint-disable react-refresh/only-export-components */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Tweaks } from '../types';
 import { Icon } from './ui';
 
@@ -70,20 +70,59 @@ interface TweaksPanelProps {
   accents: string[];
 }
 
+const ACCENT_LABELS: Record<string, string> = {
+  '#4f4cdb': 'Indigo',
+  '#2c7a5b': 'Forest',
+  '#b15b2c': 'Terracotta',
+  '#3d3d3d': 'Graphite',
+};
+
 export const TweaksPanel = ({ tweaks, setTweak, accents }: TweaksPanelProps) => {
   const [open, setOpen] = useState(false);
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      // Return focus to the trigger only after a user-initiated close, not on mount.
+      if (wasOpen.current) fabRef.current?.focus();
+      return;
+    }
+    wasOpen.current = true;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (panelRef.current && !panelRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [open]);
+
   if (!open) {
     return (
-      <button className="twk-fab" onClick={() => setOpen(true)} title="Appearance & calendar settings" aria-label="Settings">
-        <Icon name="filter" size={14} />
+      <button
+        ref={fabRef}
+        type="button"
+        className="twk-fab"
+        onClick={() => setOpen(true)}
+        title="Appearance & calendar settings"
+        aria-label="Settings"
+      >
+        <Icon name="sliders" size={14} />
       </button>
     );
   }
   return (
-    <div className="twk-panel">
+    <div ref={panelRef} className="twk-panel" role="dialog" aria-label="Appearance & calendar settings">
       <div className="twk-hd">
         <b>Settings</b>
-        <button className="iconbtn" onClick={() => setOpen(false)} aria-label="Close settings">
+        <button type="button" className="iconbtn" onClick={() => setOpen(false)} aria-label="Close settings">
           <Icon name="close" size={12} />
         </button>
       </div>
@@ -92,7 +131,13 @@ export const TweaksPanel = ({ tweaks, setTweak, accents }: TweaksPanelProps) => 
         <Row label="Theme">
           <div className="twk-seg">
             {(['light', 'dark'] as const).map((v) => (
-              <button key={v} className={'twk-seg-item' + (tweaks.theme === v ? ' is-active' : '')} onClick={() => setTweak('theme', v)}>
+              <button
+                key={v}
+                type="button"
+                className={'twk-seg-item' + (tweaks.theme === v ? ' is-active' : '')}
+                aria-pressed={tweaks.theme === v}
+                onClick={() => setTweak('theme', v)}
+              >
                 {v}
               </button>
             ))}
@@ -100,21 +145,33 @@ export const TweaksPanel = ({ tweaks, setTweak, accents }: TweaksPanelProps) => 
         </Row>
         <Row label="Accent">
           <div className="twk-swatches">
-            {accents.map((a) => (
-              <button
-                key={a}
-                className={'twk-swatch' + (tweaks.accent === a ? ' is-active' : '')}
-                style={{ background: a }}
-                onClick={() => setTweak('accent', a)}
-                aria-label={a}
-              />
-            ))}
+            {accents.map((a) => {
+              const label = ACCENT_LABELS[a] || a;
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  className={'twk-swatch' + (tweaks.accent === a ? ' is-active' : '')}
+                  style={{ background: a }}
+                  onClick={() => setTweak('accent', a)}
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={tweaks.accent === a}
+                />
+              );
+            })}
           </div>
         </Row>
         <Row label="Density">
           <div className="twk-seg">
             {(['compact', 'default', 'spacious'] as const).map((v) => (
-              <button key={v} className={'twk-seg-item' + (tweaks.density === v ? ' is-active' : '')} onClick={() => setTweak('density', v)}>
+              <button
+                key={v}
+                type="button"
+                className={'twk-seg-item' + (tweaks.density === v ? ' is-active' : '')}
+                aria-pressed={tweaks.density === v}
+                onClick={() => setTweak('density', v)}
+              >
                 {v}
               </button>
             ))}
@@ -122,7 +179,12 @@ export const TweaksPanel = ({ tweaks, setTweak, accents }: TweaksPanelProps) => 
         </Row>
         <Section label="Calendar" />
         <Row label="Default view">
-          <select className="twk-select" value={tweaks.defaultView} onChange={(e) => setTweak('defaultView', e.target.value as Tweaks['defaultView'])}>
+          <select
+            className="twk-select"
+            aria-label="Default view"
+            value={tweaks.defaultView}
+            onChange={(e) => setTweak('defaultView', e.target.value as Tweaks['defaultView'])}
+          >
             <option value="month">Month</option>
             <option value="week">Week</option>
             <option value="agenda">Agenda</option>
@@ -131,7 +193,14 @@ export const TweaksPanel = ({ tweaks, setTweak, accents }: TweaksPanelProps) => 
           </select>
         </Row>
         <Row label="Show weekends">
-          <button className={'toggle' + (tweaks.showWeekends ? ' is-on' : '')} onClick={() => setTweak('showWeekends', !tweaks.showWeekends)}>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={tweaks.showWeekends}
+            aria-label="Show weekends"
+            className={'toggle' + (tweaks.showWeekends ? ' is-on' : '')}
+            onClick={() => setTweak('showWeekends', !tweaks.showWeekends)}
+          >
             <span className="toggle-track">
               <span className="toggle-thumb" />
             </span>
