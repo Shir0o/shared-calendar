@@ -18,17 +18,42 @@ export const TWEAK_DEFAULTS: Tweaks = {
 // Theme class for screens rendered before the app shell (gate, access denied):
 // honor the stored preference, else the OS setting, so dark-mode users aren't
 // flashed a hardcoded light screen.
-export function initialThemeClass(): string {
+const THEME_QUERY = '(prefers-color-scheme: dark)';
+
+function storedTheme(): 'light' | 'dark' | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const theme = (JSON.parse(raw) as { theme?: string } | null)?.theme;
-      if (theme === 'dark' || theme === 'light') return 'theme-' + theme;
+      if (theme === 'dark' || theme === 'light') return theme;
     }
   } catch {
     /* ignore */
   }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'theme-dark' : 'theme-light';
+  return null;
+}
+
+function systemThemeClass(): string {
+  return window.matchMedia(THEME_QUERY).matches ? 'theme-dark' : 'theme-light';
+}
+
+export function initialThemeClass(): string {
+  const theme = storedTheme();
+  return theme ? 'theme-' + theme : systemThemeClass();
+}
+
+// Pre-auth screens have no theme toggle, so follow the OS setting live unless
+// the user has saved an explicit theme.
+export function useInitialThemeClass(): string {
+  const [themeClass, setThemeClass] = useState(initialThemeClass);
+  useEffect(() => {
+    if (storedTheme()) return;
+    const query = window.matchMedia(THEME_QUERY);
+    const onChange = () => setThemeClass(systemThemeClass());
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  return themeClass;
 }
 
 export function useTweaks(): [Tweaks, <K extends keyof Tweaks>(key: K, value: Tweaks[K]) => void] {
