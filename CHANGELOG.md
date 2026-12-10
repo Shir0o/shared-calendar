@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3](https://github.com/Shir0o/shared-calendar/compare/v1.2.2...v1.2.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ui:** improve gate form accessibility and dark error contrast ([#96](https://github.com/Shir0o/shared-calendar/issues/96)) ([34d71ce](https://github.com/Shir0o/shared-calendar/commit/34d71cee71b0d0e0af99b7576e47608500b63657))
+
 ## [1.2.2](https://github.com/Shir0o/shared-calendar/compare/v1.2.1...v1.2.2) (2026-12-05)
 
 
