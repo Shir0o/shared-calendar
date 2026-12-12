@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.4](https://github.com/Shir0o/shared-calendar/compare/v1.2.3...v1.2.4) (2026-12-12)
+
+
+### Bug Fixes
+
+* **privacy:** self-host IBM Plex Mono ([#98](https://github.com/Shir0o/shared-calendar/issues/98)) ([5e44c5e](https://github.com/Shir0o/shared-calendar/commit/5e44c5ecc4909e8f519874c0ffad478160116831))
+
 ## [1.2.3](https://github.com/Shir0o/shared-calendar/compare/v1.2.2...v1.2.3) (2026-12-10)
 
 
