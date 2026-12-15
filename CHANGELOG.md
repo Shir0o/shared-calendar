@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.5](https://github.com/Shir0o/shared-calendar/compare/v1.2.4...v1.2.5) (2026-12-15)
+
+
+### Bug Fixes
+
+* **privacy:** enforce member rules, https ICS fetch, and Sentry scrubbing ([#103](https://github.com/Shir0o/shared-calendar/issues/103)) ([f85340b](https://github.com/Shir0o/shared-calendar/commit/f85340bf67c59d770f7282c1e58f4c00d7b3a3b6))
+
 ## [1.2.4](https://github.com/Shir0o/shared-calendar/compare/v1.2.3...v1.2.4) (2026-12-12)
 
 
