@@ -17,9 +17,9 @@
     "mcp:deploy:worker": "npm --prefix mcp run deploy:worker"
   },
   "dependencies": {
-    "@sentry/react": "^11.23.0",
+    "@sentry/react": "^11.27.0",
     "@tailwindcss/vite": "^4.3.5",
-    "firebase": "^13.4.0",
+    "firebase": "^13.5.0",
     "ical.js": "^2.2.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
