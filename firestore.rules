@@ -20,10 +20,10 @@ service cloud.firestore {
     function isOwner()    { return signedIn() && userEmail().lower() == OWNER_EMAIL(); }
     function isAdmin()    { return isOwner() || (signedIn() && exists(/databases/$(database)/documents/admins/$(emailKey())) && get(/databases/$(database)/documents/admins/$(emailKey())).data.approved == true); }
 
-    // Events: anyone signed in can read; members + admins can create;
+    // Events: members + admins can read and create;
     // only admins/owner can update or delete.
     match /events/{id} {
-      allow read:   if signedIn();
+      allow read:   if isMember() || isAdmin();
       allow create: if isMember() || isAdmin();
       allow update, delete: if isAdmin();
     }
@@ -53,10 +53,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Category label/hue overrides. Anyone signed in can read so renamed
+    // Category label/hue overrides. Members + admins can read so renamed
     // labels render for members; only the owner can edit them.
     match /config/categories {
-      allow read:  if signedIn();
+      allow read:  if isMember() || isAdmin();
       allow write: if isOwner();
     }
   }
