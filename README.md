@@ -70,17 +70,23 @@ Project: **`cisa-cal`** (number `50267769259`).
    - `events/{id}` — the shared calendar.
    - `admins/{emailKey}` — approved admins (`{ email, approved, addedBy, addedAt }`).
    - `accessRequests/{emailKey}` — pending Google users.
-4. **Mark the owner** (before deploying rules or Functions, or the owner is locked out
-   of owner-only actions). The owner is identified by an `owner: true` custom auth claim,
-   so no personal address is kept in this public repo. Sign in to the app once with the
-   owner's Google account, then, with Application Default Credentials for an account
-   that can manage Firebase Auth users (e.g. `gcloud auth application-default login`):
+4. **Mark the owner** — do this BEFORE merging or deploying any change that relies on
+   the claim (rules, Functions, or the frontend, which Cloudflare Pages auto-deploys on
+   merge). An owner without the claim resolves to `denied` and is locked out of the app.
+   The owner is identified by an `owner: true` custom auth claim, so no personal address
+   is kept in this public repo. Sign in to the app once with the owner's Google account,
+   then, with Application Default Credentials for an account that can manage Firebase
+   Auth users:
    ```bash
+   gcloud auth application-default login
+   gcloud auth application-default set-quota-project cisa-cal   # or export GOOGLE_CLOUD_QUOTA_PROJECT=cisa-cal
    npm --prefix functions ci
    node functions/scripts/set-owner-claim.mjs <owner-google-email>   # --revoke to remove
    ```
    Sign out and back in so the new ID token carries the claim. Owner and admin access
-   also require a verified email, which Google sign-in provides.
+   also require a verified email, which Google sign-in provides. `--revoke` removes the
+   claim and revokes refresh tokens, but ID tokens already issued stay valid until they
+   expire, so a revoked owner can keep owner access for up to about 1 hour.
 5. **Deploy security rules** from `firestore.rules`:
    ```bash
    npx firebase deploy --only firestore:rules --project cisa-cal

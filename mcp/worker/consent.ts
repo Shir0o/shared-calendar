@@ -121,17 +121,18 @@ function page(client: string, handle: string, error: string | null): string {
 <body>
 <main>
   <h1>Connect Claude to the team calendar</h1>
-  <p><strong>${esc(client)}</strong> is asking to read and change the shared calendar as the team member account.
-     It will act for whoever uses that AI assistant, and what it reads is sent to the assistant's provider.</p>
+  <p><strong>${esc(client)}</strong> is asking to read and change the shared calendar on behalf of the team, with full
+     rights to edit and delete any event (more than a team member has in the app). It will act for whoever uses that AI assistant, and what it reads is sent to the assistant's provider.</p>
   <ul class="scope">
     <li><strong>Reads</strong> every event, past and future: title, category, start and end, all-day flag,
         duration, location, notes, recurrence, and whether it came from Google Calendar.</li>
-    <li><strong>Changes</strong>: it can create, edit and delete events. Each change is written to the
+    <li><strong>Changes</strong>: it can create, edit and delete any event. Each change is written to the
         calendar's audit log with the time, action, event ids and a short summary.</li>
     <li><strong>Never</strong> reads the admin list, Google Calendar feed links, or anyone's account details.</li>
     <li><strong>Lasts</strong> 30 days from approval (access tokens last 1 hour), then asks again.
-        To revoke sooner, disconnect this connector in the assistant's settings, or ask the calendar owner,
-        who can revoke every connected assistant at once.</li>
+        Disconnecting this connector in the assistant's settings stops that assistant from using it, but the
+        approval itself stays valid until it expires. To cut off access sooner, ask the calendar owner, who
+        can revoke every connected assistant at once.</li>
   </ul>
   <form method="post">
     <input type="hidden" name="handle" value="${esc(handle)}">

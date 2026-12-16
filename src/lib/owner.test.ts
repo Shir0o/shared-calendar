@@ -1,9 +1,9 @@
 // Guard: the owner is identified by the `owner` custom auth claim (set with
 // functions/scripts/set-owner-claim.mjs), never by an email literal, because
 // this repo is public. These checks keep a personal address from creeping back
-// into the rules, Functions, app, or MCP Worker, and keep the owner/admin paths
-// gated on a verified email.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+// into any tracked file, and keep the owner/admin paths gated on a verified email.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -13,12 +13,17 @@ function readUtf8(rel: string): string {
   return readFileSync(join(ROOT, rel), 'utf8');
 }
 
-function filesUnder(rel: string): string[] {
-  const abs = join(ROOT, rel);
-  if (statSync(abs).isFile()) return [rel];
-  return readdirSync(abs).flatMap((name) =>
-    name === 'node_modules' || name === 'lib' ? [] : filesUnder(join(rel, name)),
-  );
+// Every tracked file, as git sees it (CI checks out a full working tree).
+function trackedFiles(): string[] {
+  return execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\0')
+    .filter(Boolean);
+}
+
+// A published privacy policy may name a contact address on purpose; only
+// lines that say "contact" inside a file whose path mentions "privacy" are exempt.
+function isPrivacyContactLine(file: string, line: string): boolean {
+  return /privacy/i.test(file) && /contact/i.test(line);
 }
 
 describe('owner identity', () => {
@@ -40,21 +45,19 @@ describe('owner identity', () => {
     expect(isAdmin![1]).toMatch(/verified\(\) && exists\(/);
   });
 
-  it('no personal email address is hard-coded in rules, Functions, app or MCP code', () => {
+  it('no personal email address is hard-coded in any tracked file', () => {
     const personal = /[A-Za-z0-9._%+-]+@(gmail|googlemail|yahoo|outlook|hotmail|icloud)\.com/i;
-    const scanned = [
-      'firestore.rules',
-      'README.md',
-      'shared',
-      'src',
-      'functions/src',
-      'functions/scripts',
-      'mcp/src',
-      'mcp/worker',
-      'mcp/wrangler.toml',
-      'mcp/README.md',
-    ].flatMap(filesUnder);
-    const offenders = scanned.filter((f) => personal.test(readUtf8(f)));
+    const offenders: string[] = [];
+    for (const file of trackedFiles()) {
+      const buf = readFileSync(join(ROOT, file));
+      if (buf.includes(0)) continue; // binary
+      buf
+        .toString('utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          if (personal.test(line) && !isPrivacyContactLine(file, line)) offenders.push(`${file}:${i + 1}`);
+        });
+    }
     expect(offenders).toEqual([]);
   });
 });

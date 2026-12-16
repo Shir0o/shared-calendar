@@ -10,13 +10,14 @@
 import OAuthProvider, { type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { handleMcp } from './mcp';
 import { handleConsent } from './consent';
+import { parsePublicUrl } from './public-url';
 
 export interface Env {
   OAUTH_KV: KVNamespace;
   OAUTH_PROVIDER: OAuthHelpers;
   /**
    * Public HTTPS origin of this Worker (custom domain preferred), with no
-   * trailing slash. It is the RFC 9728 resource identifier and must match the
+   * path; validated by parsePublicUrl(). It is the RFC 9728 resource identifier and must match the
    * deployed origin exactly. Set with `wrangler secret put PUBLIC_URL` so the
    * account's workers.dev subdomain stays out of this public repo.
    */
@@ -98,9 +99,12 @@ let provider: { publicUrl: string; instance: OAuthProvider<Env> } | undefined;
 
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> | Response {
-    const publicUrl = (env.PUBLIC_URL ?? '').trim().replace(/\/+$/, '');
+    const publicUrl = parsePublicUrl(env.PUBLIC_URL);
     if (!publicUrl) {
-      return new Response('PUBLIC_URL is not configured', { status: 500, headers: { 'content-type': 'text/plain' } });
+      return new Response(
+        'PUBLIC_URL is missing or invalid: set it to the deployed https origin, with no path (e.g. https://mcp.example.com).',
+        { status: 500, headers: { 'content-type': 'text/plain' } },
+      );
     }
     if (provider?.publicUrl !== publicUrl) provider = { publicUrl, instance: createProvider(publicUrl) };
     return provider.instance.fetch(request, env, ctx);
