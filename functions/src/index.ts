@@ -33,13 +33,6 @@ import {
 initializeApp();
 const db = getFirestore();
 
-// Source of truth: shared/owner.ts. Cloud Functions deploys only this
-// directory so we can't import across the workspace at runtime — the literal
-// is duplicated here and a drift-guard test (src/lib/owner.test.ts) keeps
-// these three sites (here, src/lib/firebase.ts via shared/, firestore.rules)
-// from disagreeing.
-const OWNER_EMAIL = 'yilongwang05@gmail.com';
-
 const STATUS = () => db.collection('config').doc('gcal');
 const FEEDS = () => db.collection('config').doc('gcal_feeds').collection('feeds');
 const FEED = (id: string) => FEEDS().doc(id);
@@ -65,13 +58,20 @@ async function listFeedIds(): Promise<string[]> {
 function callerEmail(req: CallableRequest): string {
   return ((req.auth?.token?.email as string | undefined) ?? '').toLowerCase();
 }
+// Owner/admin paths require a verified email, matching firestore.rules.
+function isVerified(req: CallableRequest): boolean {
+  return req.auth?.token?.email_verified === true;
+}
+// The owner carries the `owner: true` custom claim (set once with
+// scripts/set-owner-claim.mjs); no email literal lives in this public repo.
+// Keep in sync with firestore.rules `isOwner()`.
 function isOwner(req: CallableRequest): boolean {
-  return callerEmail(req) === OWNER_EMAIL.toLowerCase();
+  return isVerified(req) && req.auth?.token?.owner === true;
 }
 async function isAdminOrOwner(req: CallableRequest): Promise<boolean> {
+  if (isOwner(req)) return true;
   const email = callerEmail(req);
-  if (!email) return false;
-  if (email === OWNER_EMAIL.toLowerCase()) return true;
+  if (!email || !isVerified(req)) return false;
   // Doc ID is the raw lowercase email — matches src/lib/auth.tsx emailKey()
   // and firestore.rules `emailKey()`. Keep these three in sync.
   const snap = await db.collection('admins').doc(email).get();

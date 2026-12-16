@@ -2,23 +2,27 @@ rules_version = '2';
 
 // Shared Team Calendar — access tiers:
 //   member : signed in as the shared member account (email == MEMBER_EMAIL) → view + create
-//   admin  : Google user pre-added to /admins by the owner                 → full edit
-//   owner  : Google user with the hardcoded owner email                    → full edit + manage admins
+//   admin  : verified Google user pre-added to /admins by the owner         → full edit
+//   owner  : verified Google user carrying the `owner: true` custom claim   → full edit + manage admins
 // Google users not pre-added to /admins are denied (no self-service requests).
 //
-// Keep MEMBER_EMAIL / OWNER_EMAIL in sync with src/lib/firebase.ts.
+// The owner is identified by a custom auth claim, not an email literal, so no
+// personal address lives in this public repo. Set it once with
+// functions/scripts/set-owner-claim.mjs BEFORE deploying these rules (see README).
+//
+// Keep MEMBER_EMAIL in sync with src/lib/firebase.ts.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function MEMBER_EMAIL() { return 'members@cisa-cal.web.app'; }
-    function OWNER_EMAIL()  { return 'yilongwang05@gmail.com'; }
 
     function signedIn()   { return request.auth != null; }
     function userEmail()  { return request.auth.token.email; }
     function emailKey()   { return request.auth.token.email.lower(); }
     function isMember()   { return signedIn() && userEmail().lower() == MEMBER_EMAIL(); }
-    function isOwner()    { return signedIn() && userEmail().lower() == OWNER_EMAIL(); }
-    function isAdmin()    { return isOwner() || (signedIn() && exists(/databases/$(database)/documents/admins/$(emailKey())) && get(/databases/$(database)/documents/admins/$(emailKey())).data.approved == true); }
+    function verified()   { return signedIn() && request.auth.token.get('email_verified', false) == true; }
+    function isOwner()    { return verified() && request.auth.token.get('owner', false) == true; }
+    function isAdmin()    { return isOwner() || (verified() && exists(/databases/$(database)/documents/admins/$(emailKey())) && get(/databases/$(database)/documents/admins/$(emailKey())).data.approved == true); }
 
     // Events: members + admins can read and create;
     // only admins/owner can update or delete.

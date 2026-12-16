@@ -8,7 +8,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
-import { auth, db, googleProvider, MEMBER_EMAIL, OWNER_EMAIL } from './firebase';
+import { auth, db, googleProvider, MEMBER_EMAIL } from './firebase';
 
 export type Role = 'member' | 'admin' | 'owner' | 'denied';
 
@@ -28,7 +28,15 @@ export const emailKey = (email: string) => email.trim().toLowerCase();
 async function resolveRole(user: User): Promise<Role> {
   const email = (user.email || '').toLowerCase();
   if (email && email === MEMBER_EMAIL.toLowerCase()) return 'member';
-  if (email === OWNER_EMAIL.toLowerCase()) return 'owner';
+  // Owner and admins need a verified email (Google sign-in), as in firestore.rules.
+  if (!email || !user.emailVerified) return 'denied';
+  // The owner is marked by the `owner` custom claim, not a hard-coded email.
+  try {
+    const { claims } = await user.getIdTokenResult();
+    if (claims.owner === true) return 'owner';
+  } catch {
+    /* fall through to the admin check */
+  }
   // Google user — only pre-added (allowlisted) emails may log in.
   try {
     const snap = await getDoc(doc(db, 'admins', emailKey(email)));

@@ -128,17 +128,44 @@ npx wrangler login
 npx wrangler kv namespace create OAUTH_KV   # paste the id into wrangler.toml
 npx wrangler secret put FIREBASE_SERVICE_ACCOUNT   # service-account JSON, one line
 npx wrangler secret put FIREBASE_WEB_API_KEY
-# edit worker/config.ts → PUBLIC_URL to the deployed origin (custom domain preferred)
+npx wrangler secret put PUBLIC_URL   # deployed origin, e.g. https://mcp.example.com (no trailing slash)
 npx wrangler deploy
 ```
 
 `PUBLIC_URL` must match the deployed origin exactly: it is the RFC 9728 resource
 identifier, and the provider refuses to serve discovery metadata or a
-`resource_metadata` challenge when the request origin disagrees.
+`resource_metadata` challenge when the request origin disagrees. It is a secret
+rather than a `[vars]` entry only so the account's `workers.dev` subdomain stays out
+of this public repo. The Worker answers 500 until it is set to an `https://` origin
+with no path (plain `http://` is accepted only for `localhost`). For `wrangler dev`, put
+`PUBLIC_URL=http://localhost:8787` in `mcp/.dev.vars` (gitignored).
 
 Then in Claude: Settings → Connectors → Add custom connector, URL
 `https://<origin>/mcp`. Claude registers itself, opens the consent page, and you
 enter the team password once.
+
+### Revoking access
+
+The consent page tells users what a connected assistant can read and change, and
+that a connection lasts 30 days from approval. There is no revocation endpoint:
+disconnecting the connector in the assistant's settings only makes that client stop
+using it, and the grant stays valid server-side until it expires. To revoke every
+connected assistant at once, the owner deletes all grants and tokens from the
+`OAUTH_KV` namespace (needs `jq`):
+
+```bash
+cd mcp
+for prefix in grant: token:; do
+  npx wrangler kv key list --binding OAUTH_KV --remote --prefix "$prefix"
+done | jq -s '[.[][].name]' > oauth-keys.json
+npx wrangler kv bulk delete oauth-keys.json --binding OAUTH_KV --remote
+rm oauth-keys.json
+```
+
+Delete both prefixes. Removing only the `grant:` keys stops refreshes, but access
+tokens are looked up under `token:` and would stay valid for up to 1 hour. With both
+gone, the Worker rejects existing access tokens once the deletion reaches its KV edge
+cache (normally within about a minute).
 
 ### What the flow looks like
 

@@ -10,11 +10,18 @@
 import OAuthProvider, { type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { handleMcp } from './mcp';
 import { handleConsent } from './consent';
-import { PUBLIC_URL } from './config';
+import { parsePublicUrl } from './public-url';
 
 export interface Env {
   OAUTH_KV: KVNamespace;
   OAUTH_PROVIDER: OAuthHelpers;
+  /**
+   * Public HTTPS origin of this Worker (custom domain preferred), with no
+   * path; validated by parsePublicUrl(). It is the RFC 9728 resource identifier and must match the
+   * deployed origin exactly. Set with `wrangler secret put PUBLIC_URL` so the
+   * account's workers.dev subdomain stays out of this public repo.
+   */
+  PUBLIC_URL?: string;
   FIREBASE_PROJECT_ID: string;
   FIREBASE_WEB_API_KEY?: string;
   MEMBER_EMAIL: string;
@@ -27,8 +34,6 @@ export interface Env {
   MCP_AUTH_TOKEN?: string;
   MCP_ACTOR?: string;
 }
-
-const MCP_RESOURCE = `${PUBLIC_URL}/mcp`;
 
 async function constantTimeMatches(provided: string, expected: string | undefined): Promise<boolean> {
   if (!expected || !provided) return false;
@@ -60,29 +65,51 @@ const apiHandler = {
   },
 };
 
-export default new OAuthProvider<Env>({
-  apiRoute: '/mcp',
-  apiHandler,
-  defaultHandler,
-  authorizeEndpoint: '/authorize',
-  tokenEndpoint: '/token',
-  clientRegistrationEndpoint: '/register',
-  resourceMetadata: { resource: MCP_RESOURCE, resource_name: 'Lattice team calendar' },
-  scopesSupported: ['calendar'],
-  accessTokenTTL: 60 * 60,
-  refreshTokenTTL: 30 * 24 * 60 * 60,
-  // Registered clients can be revoked by deleting their KV entry; the default
-  // TTL also stops abandoned registrations accumulating forever.
-  clientRegistrationTTL: 90 * 24 * 60 * 60,
-  resolveExternalToken: async ({ token, env }) => {
-    if (!(await constantTimeMatches(token, env.MCP_AUTH_TOKEN))) return null;
-    const memberId = env.MCP_MEMBER_ID || env.MEMBER_EMAIL || 'shared-calendar-team';
-    return {
-      props: { member: memberId, source: 'bearer-token' },
-      audience: MCP_RESOURCE,
-    };
+function createProvider(publicUrl: string): OAuthProvider<Env> {
+  const mcpResource = `${publicUrl}/mcp`;
+  return new OAuthProvider<Env>({
+    apiRoute: '/mcp',
+    apiHandler,
+    defaultHandler,
+    authorizeEndpoint: '/authorize',
+    tokenEndpoint: '/token',
+    clientRegistrationEndpoint: '/register',
+    resourceMetadata: { resource: mcpResource, resource_name: 'Lattice team calendar' },
+    scopesSupported: ['calendar'],
+    accessTokenTTL: 60 * 60,
+    refreshTokenTTL: 30 * 24 * 60 * 60,
+    // Registered clients can be revoked by deleting their KV entry; the default
+    // TTL also stops abandoned registrations accumulating forever.
+    clientRegistrationTTL: 90 * 24 * 60 * 60,
+    resolveExternalToken: async ({ token, env }) => {
+      if (!(await constantTimeMatches(token, env.MCP_AUTH_TOKEN))) return null;
+      const memberId = env.MCP_MEMBER_ID || env.MEMBER_EMAIL || 'shared-calendar-team';
+      return {
+        props: { member: memberId, source: 'bearer-token' },
+        audience: mcpResource,
+      };
+    },
+  });
+}
+
+// The provider needs the public origin at construction time, and Workers only
+// expose env inside a request, so it is built on the first request and reused
+// for the life of the isolate.
+let provider: { publicUrl: string; instance: OAuthProvider<Env> } | undefined;
+
+export default {
+  fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> | Response {
+    const publicUrl = parsePublicUrl(env.PUBLIC_URL);
+    if (!publicUrl) {
+      return new Response(
+        'PUBLIC_URL is missing or invalid: set it to the deployed https origin, with no path (e.g. https://mcp.example.com).',
+        { status: 500, headers: { 'content-type': 'text/plain' } },
+      );
+    }
+    if (provider?.publicUrl !== publicUrl) provider = { publicUrl, instance: createProvider(publicUrl) };
+    return provider.instance.fetch(request, env, ctx);
   },
-});
+} satisfies ExportedHandler<Env>;
 
 function landing(): Response {
   const html = `<!doctype html>

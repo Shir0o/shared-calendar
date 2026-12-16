@@ -8,7 +8,6 @@ vi.mock('./firebase', () => ({
   db: {},
   googleProvider: {},
   MEMBER_EMAIL: 'members@cisa-cal.web.app',
-  OWNER_EMAIL: 'yilongwang05@gmail.com',
 }));
 
 import { fromDoc as fromDocMock, toFirestore as toFirestoreMock } from './events';
