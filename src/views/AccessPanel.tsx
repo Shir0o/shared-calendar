@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../lib/auth';
-import { OWNER_EMAIL } from '../lib/firebase';
 import { addAdmin, revokeAdmin, subscribeAdmins, type AdminRecord } from '../lib/admin';
 import {
   callGcalConnect,
@@ -213,11 +212,11 @@ export const AccessPanel = ({ onClose }: { onClose: () => void }) => {
             <ul className="access-list">
               <li className="access-row">
                 <Icon name="shield" size={13} />
-                <span className="access-email">{OWNER_EMAIL}</span>
+                <span className="access-email">{me}</span>
                 <span className="access-tag mono">OWNER</span>
               </li>
               {admins
-                .filter((a) => a.email.toLowerCase() !== OWNER_EMAIL.toLowerCase())
+                .filter((a) => a.email.toLowerCase() !== me.toLowerCase())
                 .map((a) => (
                   <li key={a.email} className="access-row">
                     <Icon name="shield" size={13} />

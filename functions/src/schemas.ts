@@ -4,7 +4,7 @@
 // at the boundary instead of silently propagating.
 //
 // Duplicated in functions/src/schemas.ts (same workspace-boundary constraint
-// that drove shared/owner.ts). Drift guard in src/lib/schemas.test.ts.
+// that keeps functions/ self-contained). Drift guard in src/lib/schemas.test.ts.
 import { z } from 'zod';
 
 export const GcalConnectResponse = z.object({

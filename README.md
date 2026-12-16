@@ -36,8 +36,8 @@ rules (`firestore.rules`) enforce them server-side.**
 | Tier       | Sign-in                                                                 | Can do                                  |
 | ---------- | ----------------------------------------------------------------------- | --------------------------------------- |
 | **Member** | Shared **password** (the password of a single fixed Firebase account)   | View everything + **create** events     |
-| **Admin**  | **Google** sign-in, email approved in the `admins` collection           | Full create / edit / delete / drag       |
-| **Owner**  | Google sign-in as `yilongwang05@gmail.com` (hardcoded)                  | Everything + approve / revoke admins     |
+| **Admin**  | **Google** sign-in (verified email) approved in the `admins` collection | Full create / edit / delete / drag       |
+| **Owner**  | **Google** sign-in (verified email) with the `owner` custom auth claim  | Everything + approve / revoke admins     |
 
 The password is enforced by Firebase Auth itself: members sign in to one shared
 Email/Password account whose password *is* the team password — a wrong password is
@@ -70,13 +70,24 @@ Project: **`cisa-cal`** (number `50267769259`).
    - `events/{id}` — the shared calendar.
    - `admins/{emailKey}` — approved admins (`{ email, approved, addedBy, addedAt }`).
    - `accessRequests/{emailKey}` — pending Google users.
-4. **Deploy security rules** from `firestore.rules`:
+4. **Mark the owner** (before deploying rules or Functions, or the owner is locked out
+   of owner-only actions). The owner is identified by an `owner: true` custom auth claim,
+   so no personal address is kept in this public repo. Sign in to the app once with the
+   owner's Google account, then, with Application Default Credentials for an account
+   that can manage Firebase Auth users (e.g. `gcloud auth application-default login`):
+   ```bash
+   npm --prefix functions ci
+   node functions/scripts/set-owner-claim.mjs <owner-google-email>   # --revoke to remove
+   ```
+   Sign out and back in so the new ID token carries the claim. Owner and admin access
+   also require a verified email, which Google sign-in provides.
+5. **Deploy security rules** from `firestore.rules`:
    ```bash
    npx firebase deploy --only firestore:rules --project cisa-cal
    ```
-   (or paste them in the console → Firestore → Rules). Confirm `MEMBER_EMAIL()` and
-   `OWNER_EMAIL()` inside the rules match your accounts.
-5. **Authorized domains** (Authentication → Settings): add your Cloudflare Pages domain
+   (or paste them in the console → Firestore → Rules). Confirm `MEMBER_EMAIL()` inside
+   the rules matches the shared member account.
+6. **Authorized domains** (Authentication → Settings): add your Cloudflare Pages domain
    so Google sign-in popups work in production.
 
 ## Deploy to Cloudflare Pages

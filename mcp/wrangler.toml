@@ -17,6 +17,7 @@ MCP_MEMBER_ID = "shared-calendar-team"
 # Secrets (never in this file):
 #   npx wrangler secret put FIREBASE_SERVICE_ACCOUNT   # the service-account JSON, one line
 #   npx wrangler secret put FIREBASE_WEB_API_KEY       # the Firebase web API key
+#   npx wrangler secret put PUBLIC_URL                 # deployed https origin, no trailing slash
 #   npx wrangler secret put MCP_ACCESS_PASSWORD        # optional consent-screen shared password
 #   npx wrangler secret put MCP_AUTH_TOKEN             # optional static Bearer token for CLI/IDE clients
 

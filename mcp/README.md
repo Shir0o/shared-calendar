@@ -128,17 +128,34 @@ npx wrangler login
 npx wrangler kv namespace create OAUTH_KV   # paste the id into wrangler.toml
 npx wrangler secret put FIREBASE_SERVICE_ACCOUNT   # service-account JSON, one line
 npx wrangler secret put FIREBASE_WEB_API_KEY
-# edit worker/config.ts → PUBLIC_URL to the deployed origin (custom domain preferred)
+npx wrangler secret put PUBLIC_URL   # deployed origin, e.g. https://mcp.example.com (no trailing slash)
 npx wrangler deploy
 ```
 
 `PUBLIC_URL` must match the deployed origin exactly: it is the RFC 9728 resource
 identifier, and the provider refuses to serve discovery metadata or a
-`resource_metadata` challenge when the request origin disagrees.
+`resource_metadata` challenge when the request origin disagrees. It is a secret
+rather than a `[vars]` entry only so the account's `workers.dev` subdomain stays out
+of this public repo; the Worker answers 500 until it is set. For `wrangler dev`, put
+`PUBLIC_URL=http://localhost:8787` in `mcp/.dev.vars` (gitignored).
 
 Then in Claude: Settings → Connectors → Add custom connector, URL
 `https://<origin>/mcp`. Claude registers itself, opens the consent page, and you
 enter the team password once.
+
+### Revoking access
+
+The consent page tells users what a connected assistant can read and change, and
+that a connection lasts 30 days from approval. A user revokes their own connection
+by disconnecting the connector in the assistant's settings. To revoke every
+connected assistant at once, the owner deletes the grants and tokens from the
+`OAUTH_KV` namespace:
+
+```bash
+cd mcp
+npx wrangler kv key list --binding OAUTH_KV --remote --prefix grant:   # then
+npx wrangler kv key delete --binding OAUTH_KV --remote "<key>"         # for each grant:/token: key
+```
 
 ### What the flow looks like
 

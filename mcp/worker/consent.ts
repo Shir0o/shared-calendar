@@ -114,12 +114,25 @@ function page(client: string, handle: string, error: string | null): string {
          background:#5b8cff; color:#0b0d12; font:600 .9rem/1 inherit; cursor:pointer; }
   button:hover { background:#7aa2ff; }
   .fine { color:#69707f; font-size:.75rem; margin:1rem 0 0; }
+  .scope { color:#9aa2b1; font-size:.8rem; margin:0 0 1.25rem; padding-left:1.1rem; }
+  .scope li { margin:0 0 .35rem; }
 </style>
 </head>
 <body>
 <main>
   <h1>Connect Claude to the team calendar</h1>
-  <p><strong>${esc(client)}</strong> is asking to read and change the shared calendar as the team member account.</p>
+  <p><strong>${esc(client)}</strong> is asking to read and change the shared calendar as the team member account.
+     It will act for whoever uses that AI assistant, and what it reads is sent to the assistant's provider.</p>
+  <ul class="scope">
+    <li><strong>Reads</strong> every event, past and future: title, category, start and end, all-day flag,
+        duration, location, notes, recurrence, and whether it came from Google Calendar.</li>
+    <li><strong>Changes</strong>: it can create, edit and delete events. Each change is written to the
+        calendar's audit log with the time, action, event ids and a short summary.</li>
+    <li><strong>Never</strong> reads the admin list, Google Calendar feed links, or anyone's account details.</li>
+    <li><strong>Lasts</strong> 30 days from approval (access tokens last 1 hour), then asks again.
+        To revoke sooner, disconnect this connector in the assistant's settings, or ask the calendar owner,
+        who can revoke every connected assistant at once.</li>
+  </ul>
   <form method="post">
     <input type="hidden" name="handle" value="${esc(handle)}">
     <label for="password">Team password</label>
@@ -127,7 +140,7 @@ function page(client: string, handle: string, error: string | null): string {
     ${error ? `<p class="err">${esc(error)}</p>` : ''}
     <button type="submit">Connect</button>
   </form>
-  <p class="fine">Claude can create, edit and delete events. Every change is logged.</p>
+  <p class="fine">Only connect if you trust this assistant with the whole team calendar.</p>
 </main>
 </body>
 </html>`;
