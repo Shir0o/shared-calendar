@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.6](https://github.com/Shir0o/shared-calendar/compare/v1.2.5...v1.2.6) (2026-12-16)
+
+
+### Bug Fixes
+
+* **auth:** identify the owner by custom claim, not a hard-coded address ([#106](https://github.com/Shir0o/shared-calendar/issues/106)) ([6e326d8](https://github.com/Shir0o/shared-calendar/commit/6e326d8bc6046aa075730166f3880ae39b23ebc9))
+
 ## [1.2.5](https://github.com/Shir0o/shared-calendar/compare/v1.2.4...v1.2.5) (2026-12-15)
 
 
