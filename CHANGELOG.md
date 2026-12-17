@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.7](https://github.com/Shir0o/shared-calendar/compare/v1.2.6...v1.2.7) (2026-12-17)
+
+
+### Bug Fixes
+
+* **privacy:** scrub Sentry PII, gate consent, scope /admins, sanitize MCP errors ([#110](https://github.com/Shir0o/shared-calendar/issues/110)) ([fdb1c74](https://github.com/Shir0o/shared-calendar/commit/fdb1c74bf778c330e68a43ce07717145ac76ed7c))
+
 ## [1.2.6](https://github.com/Shir0o/shared-calendar/compare/v1.2.5...v1.2.6) (2026-12-16)
 
 
