@@ -3,6 +3,14 @@
 import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-compat.js';
 import type { CalendarEvent, RRule } from '../../src/lib/calendar';
 
+/** Invalid tool input; safe to show to MCP clients. */
+export class ToolInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ToolInputError';
+  }
+}
+
 export interface ToolContext {
   store: CalendarStore;
   /** Who is acting, for the audit trail. */

@@ -5,8 +5,9 @@ import './index.css'
 import './styles/lattice.css'
 import App from './App.tsx'
 import { initSentry } from './lib/sentry'
+import { getTelemetryConsent } from './lib/consent'
 
-initSentry()
+if (getTelemetryConsent() === 'granted') initSentry()
 
 createRoot(document.getElementById('root')!, {
   onUncaughtError: reactErrorHandler(),

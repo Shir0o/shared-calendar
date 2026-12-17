@@ -11,6 +11,7 @@ import OAuthProvider, { type OAuthHelpers } from '@cloudflare/workers-oauth-prov
 import { handleMcp } from './mcp';
 import { handleConsent } from './consent';
 import { parsePublicUrl } from './public-url';
+import { landingHtml } from './landing';
 
 export interface Env {
   OAUTH_KV: KVNamespace;
@@ -112,24 +113,5 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 function landing(): Response {
-  const html = `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lattice calendar · MCP</title>
-<style>
-  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#0f1115; color:#e8eaf0;
-         font:15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width:34rem; padding:2.5rem; }
-  h1 { font-size:1.35rem; letter-spacing:-0.01em; margin:0 0 .75rem; }
-  p { color:#9aa2b1; margin:0 0 .75rem; }
-  code { background:#1a1d24; padding:.1rem .35rem; border-radius:4px; font-size:.85em; }
-</style>
-</head>
-<body><main>
-  <h1>Lattice calendar · MCP server</h1>
-  <p>This endpoint exposes the team calendar to Claude over the Model Context Protocol.</p>
-  <p>Connect it from Claude with the URL <code>/mcp</code>. You will be asked for the team password,
-     and the same access rules apply as in the app.</p>
-</main></body></html>`;
-  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  return new Response(landingHtml(), { headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
