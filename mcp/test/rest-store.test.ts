@@ -1,7 +1,7 @@
 // REST transport tests: the Firestore value codec and the service-account JWT.
 // No network, no credentials.
-import { describe, expect, it } from 'vitest';
-import { decodeValue, encodeValue, signJwt, toRestFields, type FsValue } from '../src/rest-store';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { decodeValue, encodeValue, RestStore, signJwt, toRestFields, type FsValue } from '../src/rest-store';
 import type { CalendarEvent } from '../../src/lib/calendar';
 
 describe('Firestore REST value codec', () => {
@@ -72,6 +72,71 @@ describe('toRestFields', () => {
   it('rejects a document with no title', () => {
     const malformed = { id: 'x', cat: 'meeting', start: new Date() } as unknown as CalendarEvent;
     expect(() => toRestFields(malformed)).toThrow();
+  });
+});
+
+describe('RestStore error sanitization', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  async function serviceAccount() {
+    const keyPair = (await crypto.subtle.generateKey(
+      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+      true,
+      ['sign', 'verify'],
+    )) as CryptoKeyPair;
+    const pkcs8 = (await crypto.subtle.exportKey('pkcs8', keyPair.privateKey)) as ArrayBuffer;
+    const pem = ['-----BEGIN', 'PRIVATE', 'KEY-----'].join(' ') + '\n' + Buffer.from(pkcs8).toString('base64') + '\n' + ['-----END', 'PRIVATE', 'KEY-----'].join(' ') + '\n';
+    return {
+      project_id: 'test-project',
+      client_email: `sa-${crypto.randomUUID()}@example.iam.gserviceaccount.com`,
+      private_key: pem,
+    };
+  }
+
+  function upstreamFailure(status: number, body: string) {
+    return vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: 'token', expires_in: 3600 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(new Response(body, { status }));
+  }
+
+  it('omits the raw upstream response body from thrown errors', async () => {
+    const body = 'upstream failure: user@example.com secret-ics-url';
+    vi.stubGlobal('fetch', upstreamFailure(500, body));
+    const store = new RestStore(await serviceAccount());
+
+    let message = '';
+    try {
+      await store.getEvent('ev1');
+    } catch (e) {
+      message = e instanceof Error ? e.message : String(e);
+    }
+    expect(message).toContain('Firestore get failed (500)');
+    expect(message).not.toContain('secret-ics-url');
+    expect(message).not.toContain('user@example.com');
+  });
+
+  it('does not log the raw upstream response body when the audit append fails', async () => {
+    const body = 'upstream failure: user@example.com secret-ics-url';
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', upstreamFailure(503, body));
+
+    const store = new RestStore(await serviceAccount());
+    await store.appendAudit({ actor: 'test', action: 'create', eventIds: ['1'], summary: 'created' });
+
+    expect(log).toHaveBeenCalledTimes(1);
+    const logged = String(log.mock.calls[0]?.[0] ?? '');
+    expect(logged).toContain('503');
+    expect(logged).not.toContain('secret-ics-url');
+    expect(logged).not.toContain('user@example.com');
   });
 });
 

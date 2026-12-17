@@ -32,9 +32,11 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Admin list (allowlist): readable by any admin; writable only by the owner.
+    // Admin list (allowlist): the owner can list every admin; a signed-in
+    // verified user can read only their own record (used to resolve their role).
+    // Writable only by the owner.
     match /admins/{id} {
-      allow read:  if isAdmin();
+      allow read:  if isOwner() || (verified() && id == emailKey());
       allow write: if isOwner();
     }
 

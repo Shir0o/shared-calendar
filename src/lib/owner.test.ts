@@ -45,6 +45,13 @@ describe('owner identity', () => {
     expect(isAdmin![1]).toMatch(/verified\(\) && exists\(/);
   });
 
+  it('scopes admin-list reads to the owner or the matching signed-in user', () => {
+    const block = rules.match(/match \/admins\/\{id\}\s*\{([\s\S]*?)\}/);
+    expect(block, 'firestore.rules must declare the /admins/{id} match').not.toBeNull();
+    expect(block![1]).toMatch(/allow read:\s*if isOwner\(\) \|\| \(verified\(\) && id == emailKey\(\)\);/);
+    expect(block![1]).toMatch(/allow write:\s*if isOwner\(\);/);
+  });
+
   it('no personal email address is hard-coded in any tracked file', () => {
     const personal = /[A-Za-z0-9._%+-]+@(gmail|googlemail|yahoo|outlook|hotmail|icloud)\.com/i;
     const offenders: string[] = [];

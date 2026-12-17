@@ -19,7 +19,7 @@ import {
   type CalendarEvent,
   type RRule,
 } from '../../src/lib/calendar';
-import type { EventInput, EventPatch, ToolDef, ToolResult } from './types';
+import { ToolInputError, type EventInput, type EventPatch, type ToolDef, type ToolResult } from './types';
 
 const CATEGORY_IDS = ['product', 'meeting', 'social', 'workshop', 'deadline', 'travel', 'holiday'] as const;
 const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'] as const;
@@ -38,14 +38,14 @@ const RRuleSchema = z.object({
 
 function parseDateTime(value: string, field: string): Date {
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) throw new Error(`${field} is not a valid ISO date/time: ${value}`);
+  if (Number.isNaN(d.getTime())) throw new ToolInputError(`${field} is not a valid ISO date/time: ${value}`);
   return d;
 }
 
 /** 'YYYY-MM-DD' → local midnight, matching how the UI stores all-day events. */
 function parseDateOnly(value: string, field: string): Date {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!m) throw new Error(`${field} must be YYYY-MM-DD for all-day events: ${value}`);
+  if (!m) throw new ToolInputError(`${field} must be YYYY-MM-DD for all-day events: ${value}`);
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
@@ -109,9 +109,9 @@ function buildEventInput(input: {
       : parseDateTime(input.end, 'end')
     : undefined;
 
-  if (end && end.getTime() < start.getTime()) throw new Error('end is before start');
+  if (end && end.getTime() < start.getTime()) throw new ToolInputError('end is before start');
   if (!allDay && input.duration_minutes === undefined && !end) {
-    throw new Error('timed events need duration_minutes or end');
+    throw new ToolInputError('timed events need duration_minutes or end');
   }
 
   return {

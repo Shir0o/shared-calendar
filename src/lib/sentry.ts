@@ -1,8 +1,11 @@
 // Sentry error and performance monitoring, kept inside Sentry's free plan.
-// - Runs only in production builds with VITE_SENTRY_DSN set, so local dev
-//   never uses quota or raises alerts.
-// - No session replay (AGENTS.md §6, CIPA); emails and IPs are stripped.
+// - Runs only in production builds with VITE_SENTRY_DSN set and after the user
+//   has explicitly opted in, so local dev never uses quota and nothing is sent
+//   pre-consent (CIPA).
+// - No session replay (AGENTS.md §6); emails, IPs, query strings and sensitive
+//   fields are stripped from errors, breadcrumbs and transactions.
 import * as Sentry from '@sentry/react';
+import { getTelemetryConsent } from './consent';
 
 // Background Google traffic (auth, Firestore long-poll) makes slow, noisy
 // spans that tell us nothing about the app.
@@ -21,6 +24,7 @@ export const MAX_EVENTS_PER_SESSION = 20;
 const SENSITIVE_EXTRA_KEY = /(email|password|secret|token|cookie|authorization|api[-_]?key|icsurl)/i;
 const SENSITIVE_HEADERS = new Set(['cookie', 'authorization', 'x-api-key']);
 const EMAIL_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+const EMAIL_GLOBAL_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
 
 function stripQueryAndHash(url: string): string {
   return url.split(/[?#]/, 1)[0];
@@ -30,18 +34,31 @@ function scrubText(text: string): string {
   return text.replace(/(https?:\/\/[^\s?#]+)[?#]\S*/g, '$1');
 }
 
+function scrubString(text: string): string {
+  return scrubText(text).replace(EMAIL_GLOBAL_RE, '[redacted-email]');
+}
+
 function scrubUrlField(url: unknown): unknown {
   return typeof url === 'string' ? stripQueryAndHash(url) : url;
 }
 
-function scrubBreadcrumbData(data: Record<string, unknown>): void {
-  for (const [key, value] of Object.entries(data)) {
-    if (typeof value === 'string') {
-      data[key] = scrubText(value);
-    } else if (value && typeof value === 'object' && !Array.isArray(value)) {
-      scrubBreadcrumbData(value as Record<string, unknown>);
+function scrubRecord(record: Record<string, unknown>): void {
+  for (const key of Object.keys(record)) {
+    if (SENSITIVE_EXTRA_KEY.test(key)) {
+      delete record[key];
+    } else {
+      record[key] = scrubValue(record[key]);
     }
   }
+}
+
+function scrubValue(value: unknown): unknown {
+  if (typeof value === 'string') return scrubString(value);
+  if (Array.isArray(value)) return value.map(scrubValue);
+  if (value && typeof value === 'object') {
+    scrubRecord(value as Record<string, unknown>);
+  }
+  return value;
 }
 
 export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb | null {
@@ -59,9 +76,50 @@ export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrum
         data[key] = scrubUrlField(value);
       }
     }
-    scrubBreadcrumbData(data);
+    scrubRecord(data);
   }
   return breadcrumb;
+}
+
+function scrubEvent<T extends Sentry.Event>(event: T): T {
+  if (event.message) event.message = scrubString(event.message);
+  if (typeof event.transaction === 'string') event.transaction = scrubString(event.transaction);
+  if (event.user) {
+    delete event.user.email;
+    delete event.user.username;
+    delete event.user.ip_address;
+  }
+  if (event.request) {
+    if (typeof event.request.url === 'string') {
+      event.request.url = stripQueryAndHash(event.request.url);
+    }
+    delete event.request.cookies;
+    if (event.request.headers) {
+      for (const key of Object.keys(event.request.headers)) {
+        if (SENSITIVE_HEADERS.has(key.toLowerCase())) {
+          delete event.request.headers[key];
+        }
+      }
+    }
+    if (event.request.data !== undefined) {
+      event.request.data = scrubValue(event.request.data);
+    }
+  }
+  if (event.extra) scrubRecord(event.extra as Record<string, unknown>);
+  if (event.tags) scrubRecord(event.tags as Record<string, unknown>);
+  if (event.contexts) scrubRecord(event.contexts as Record<string, unknown>);
+  if (event.exception?.values) {
+    for (const exception of event.exception.values) {
+      if (typeof exception.value === 'string') exception.value = scrubString(exception.value);
+    }
+  }
+  if (event.spans) {
+    for (const span of event.spans) {
+      if (typeof span.description === 'string') span.description = scrubString(span.description);
+      if (span.data) scrubRecord(span.data as Record<string, unknown>);
+    }
+  }
+  return event;
 }
 
 export function createBeforeSend(maxEvents = MAX_EVENTS_PER_SESSION) {
@@ -69,43 +127,28 @@ export function createBeforeSend(maxEvents = MAX_EVENTS_PER_SESSION) {
   return (event: Sentry.ErrorEvent): Sentry.ErrorEvent | null => {
     if (sentCount >= maxEvents) return null;
     sentCount += 1;
-    if (event.user) {
-      delete event.user.email;
-      delete event.user.username;
-      delete event.user.ip_address;
-    }
-    if (event.request) {
-      if (typeof event.request.url === 'string') {
-        event.request.url = stripQueryAndHash(event.request.url);
-      }
-      delete event.request.cookies;
-      if (event.request.headers) {
-        for (const key of Object.keys(event.request.headers)) {
-          if (SENSITIVE_HEADERS.has(key.toLowerCase())) {
-            delete event.request.headers[key];
-          }
-        }
-      }
-    }
-    if (event.extra) {
-      for (const key of Object.keys(event.extra)) {
-        if (SENSITIVE_EXTRA_KEY.test(key)) {
-          delete event.extra[key];
-        } else if (typeof event.extra[key] === 'string') {
-          event.extra[key] = scrubText(event.extra[key] as string);
-        }
-      }
-    }
-    return event;
+    return scrubEvent(event);
   };
 }
 
+export function createBeforeSendTransaction() {
+  return function beforeSendTransaction<T extends Sentry.Event>(event: T): T {
+    return scrubEvent(event);
+  };
+}
+
+export function isTelemetryConfigured(): boolean {
+  return Boolean(import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN);
+}
+
+let initialized = false;
+
 export function initSentry(): void {
-  const dsn = import.meta.env.VITE_SENTRY_DSN;
-  if (!import.meta.env.PROD || !dsn) return;
+  if (initialized || !isTelemetryConfigured()) return;
+  if (getTelemetryConsent() !== 'granted') return;
 
   Sentry.init({
-    dsn,
+    dsn: import.meta.env.VITE_SENTRY_DSN,
     environment: 'production',
     integrations: [
       Sentry.browserTracingIntegration({
@@ -115,6 +158,8 @@ export function initSentry(): void {
     // 20% of page loads; a small team stays far below the 5M span free quota.
     tracesSampleRate: 0.2,
     beforeSend: createBeforeSend(),
+    beforeSendTransaction: createBeforeSendTransaction(),
     beforeBreadcrumb: scrubBreadcrumb,
   });
+  initialized = true;
 }

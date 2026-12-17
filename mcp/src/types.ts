@@ -3,6 +3,21 @@
 import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-compat.js';
 import type { CalendarEvent, RRule } from '../../src/lib/calendar';
 
+/** Invalid tool input; safe to show to MCP clients. */
+export class ToolInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ToolInputError';
+  }
+}
+
+/** Client-visible error text; internal failures are deliberately generic. */
+export function toolErrorText(err: unknown): string {
+  return err instanceof ToolInputError
+    ? `Error: ${err.message}`
+    : 'Error: The calendar service is temporarily unavailable. Please try again.';
+}
+
 export interface ToolContext {
   store: CalendarStore;
   /** Who is acting, for the audit trail. */

@@ -161,7 +161,7 @@ export async function getAccessToken(sa: ServiceAccount): Promise<string> {
     }),
   });
   if (!res.ok) {
-    throw new Error(`Service-account token exchange failed (${res.status}): ${await res.text()}`);
+    throw new Error(`Service-account token exchange failed (${res.status})`);
   }
   const body = (await res.json()) as { access_token: string; expires_in: number };
   tokenCache.set(sa.client_email, {
@@ -204,7 +204,7 @@ export class RestStore implements CalendarStore {
       const query = new URLSearchParams({ pageSize: '300' });
       if (pageToken) query.set('pageToken', pageToken);
       const res = await this.request(`/${COLL}?${query}`);
-      if (!res.ok) throw new Error(`Firestore list failed (${res.status}): ${await res.text()}`);
+      if (!res.ok) throw new Error(`Firestore list failed (${res.status})`);
       const body = (await res.json()) as {
         documents?: { name: string; fields?: Record<string, FsValue> }[];
         nextPageToken?: string;
@@ -220,7 +220,7 @@ export class RestStore implements CalendarStore {
   async getEvent(id: string): Promise<CalendarEvent | null> {
     const res = await this.request(`/${COLL}/${encodeURIComponent(id)}`);
     if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`Firestore get failed (${res.status}): ${await res.text()}`);
+    if (!res.ok) throw new Error(`Firestore get failed (${res.status})`);
     const doc = (await res.json()) as { name: string; fields?: Record<string, FsValue> };
     return fromDoc(docId(doc.name), decodeFields(doc.fields ?? {}));
   }
@@ -232,7 +232,7 @@ export class RestStore implements CalendarStore {
       method: 'POST',
       body: JSON.stringify({ fields }),
     });
-    if (!res.ok) throw new Error(`Firestore create failed (${res.status}): ${await res.text()}`);
+    if (!res.ok) throw new Error(`Firestore create failed (${res.status})`);
     return id;
   }
 
@@ -247,7 +247,7 @@ export class RestStore implements CalendarStore {
       method: 'PATCH',
       body: JSON.stringify({ fields }),
     });
-    if (!res.ok) throw new Error(`Firestore update failed (${res.status}): ${await res.text()}`);
+    if (!res.ok) throw new Error(`Firestore update failed (${res.status})`);
     return merged;
   }
 
@@ -255,7 +255,7 @@ export class RestStore implements CalendarStore {
     for (const id of ids) {
       const res = await this.request(`/${COLL}/${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (!res.ok && res.status !== 404) {
-        throw new Error(`Firestore delete failed (${res.status}): ${await res.text()}`);
+        throw new Error(`Firestore delete failed (${res.status})`);
       }
     }
     return ids.length;
@@ -276,7 +276,7 @@ export class RestStore implements CalendarStore {
     });
     // An audit failure must not lose the write the user asked for; surface it
     // in the Worker logs instead.
-    if (!res.ok) console.error(`audit append failed (${res.status}): ${await res.text()}`);
+    if (!res.ok) console.error(`audit append failed (${res.status})`);
   }
 }
 

@@ -3,6 +3,7 @@ import { CalendarApp } from './CalendarApp';
 import { Gate } from './views/Gate';
 import { AccessDenied } from './views/AccessDenied';
 import { useInitialThemeClass } from './components/TweaksPanel';
+import { TelemetryConsent } from './components/TelemetryConsent';
 
 const ConfigMissing = () => {
   const themeClass = useInitialThemeClass();
@@ -43,8 +44,11 @@ export default function App() {
     return <ConfigMissing />;
   }
   return (
-    <AuthProvider>
-      <Router />
-    </AuthProvider>
+    <>
+      <AuthProvider>
+        <Router />
+      </AuthProvider>
+      <TelemetryConsent />
+    </>
   );
 }
