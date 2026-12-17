@@ -1,7 +1,7 @@
 // Wires the shared tool set onto an MCP server. Transport-agnostic: stdio.ts
 // and the remote Worker both call this.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ToolInputError, type CalendarStore } from './types';
+import { ToolInputError, toolErrorText, type CalendarStore } from './types';
 import { TOOLS } from './tools';
 
 export const SERVER_INFO = { name: 'shared-calendar', version: '0.1.0' } as const;
@@ -26,15 +26,11 @@ export function createCalendarServer(store: CalendarStore, actor: string): McpSe
             isError: result.isError,
           };
         } catch (err) {
-          const isInputError = err instanceof ToolInputError;
-          if (!isInputError) {
+          if (!(err instanceof ToolInputError)) {
             console.error('MCP tool failed:', err instanceof Error ? err.message : String(err));
           }
-          const message = isInputError
-            ? err.message
-            : 'The calendar service is temporarily unavailable. Please try again.';
           return {
-            content: [{ type: 'text' as const, text: `Error: ${message}` }],
+            content: [{ type: 'text' as const, text: toolErrorText(err) }],
             isError: true,
           };
         }

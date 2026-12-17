@@ -11,6 +11,13 @@ export class ToolInputError extends Error {
   }
 }
 
+/** Client-visible error text; internal failures are deliberately generic. */
+export function toolErrorText(err: unknown): string {
+  return err instanceof ToolInputError
+    ? `Error: ${err.message}`
+    : 'Error: The calendar service is temporarily unavailable. Please try again.';
+}
+
 export interface ToolContext {
   store: CalendarStore;
   /** Who is acting, for the audit trail. */
