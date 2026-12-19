@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.8](https://github.com/Shir0o/shared-calendar/compare/v1.2.7...v1.2.8) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ui:** add disabled button states and guard busy gate ([#112](https://github.com/Shir0o/shared-calendar/issues/112)) ([2dbea23](https://github.com/Shir0o/shared-calendar/commit/2dbea2369bdd986b910fec23460a24402f92dbc9))
+
 ## [1.2.7](https://github.com/Shir0o/shared-calendar/compare/v1.2.6...v1.2.7) (2026-12-17)
 
 
