@@ -23,6 +23,7 @@ export const Gate = () => {
   };
 
   const google = async () => {
+    if (busy) return;
     setError('');
     try {
       await signInGoogle();
@@ -64,7 +65,7 @@ export const Gate = () => {
             }}
             placeholder="••••••••"
           />
-          <button type="submit" className="btn btn-primary gate-submit" disabled={busy || !password}>
+          <button type="submit" className="btn btn-primary gate-submit" disabled={busy || !password} aria-busy={busy || undefined}>
             <Icon name="lock" size={12} />
             <span>{busy ? 'Unlocking…' : 'Enter calendar'}</span>
           </button>
@@ -72,7 +73,7 @@ export const Gate = () => {
 
         <div className="gate-divider mono">or</div>
 
-        <button type="button" className="btn btn-ghost gate-google" onClick={google}>
+        <button type="button" className="btn btn-ghost gate-google" onClick={google} disabled={busy}>
           <Icon name="google" size={15} />
           <span>Sign in as admin with Google</span>
         </button>
