@@ -3,6 +3,8 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Tweaks } from '../types';
+import { getTelemetryConsent } from '../lib/consent';
+import { grantTelemetryConsent, isTelemetryConfigured, withdrawTelemetryConsent } from '../lib/sentry';
 import { Icon } from './ui';
 
 const STORAGE_KEY = 'lattice.tweaks';
@@ -104,9 +106,22 @@ const ACCENT_LABELS: Record<string, string> = {
 
 export const TweaksPanel = ({ tweaks, setTweak, accents }: TweaksPanelProps) => {
   const [open, setOpen] = useState(false);
+  const [telemetryOn, setTelemetryOn] = useState(() => getTelemetryConsent() === 'granted');
   const fabRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(false);
+
+  const openPanel = () => {
+    setTelemetryOn(getTelemetryConsent() === 'granted');
+    setOpen(true);
+  };
+
+  const toggleTelemetry = () => {
+    const next = !telemetryOn;
+    if (next) grantTelemetryConsent();
+    else withdrawTelemetryConsent();
+    setTelemetryOn(next);
+  };
 
   useEffect(() => {
     if (!open) {
@@ -135,7 +150,7 @@ export const TweaksPanel = ({ tweaks, setTweak, accents }: TweaksPanelProps) => 
         ref={fabRef}
         type="button"
         className="twk-fab"
-        onClick={() => setOpen(true)}
+        onClick={openPanel}
         title="Appearance & calendar settings"
         aria-label="Settings"
       >
@@ -231,6 +246,25 @@ export const TweaksPanel = ({ tweaks, setTweak, accents }: TweaksPanelProps) => 
             </span>
           </button>
         </Row>
+        {isTelemetryConfigured() && (
+          <>
+            <Section label="Privacy" />
+            <Row label="Error reports">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={telemetryOn}
+                aria-label="Error reports"
+                className={'toggle' + (telemetryOn ? ' is-on' : '')}
+                onClick={toggleTelemetry}
+              >
+                <span className="toggle-track">
+                  <span className="toggle-thumb" />
+                </span>
+              </button>
+            </Row>
+          </>
+        )}
       </div>
     </div>
   );
