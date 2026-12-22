@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.9](https://github.com/Shir0o/shared-calendar/compare/v1.2.8...v1.2.9) (2026-12-22)
+
+
+### Bug Fixes
+
+* **privacy:** disable Sentry DOM breadcrumbs and tracing ([#115](https://github.com/Shir0o/shared-calendar/issues/115)) ([433f398](https://github.com/Shir0o/shared-calendar/commit/433f39884e133454778548101fb1d5c85813c964))
+
 ## [1.2.8](https://github.com/Shir0o/shared-calendar/compare/v1.2.7...v1.2.8) (2026-12-19)
 
 
