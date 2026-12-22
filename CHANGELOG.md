@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.10](https://github.com/Shir0o/shared-calendar/compare/v1.2.9...v1.2.10) (2026-12-22)
+
+
+### Bug Fixes
+
+* **ui:** lazy-load firebase shell so config screen renders ([#117](https://github.com/Shir0o/shared-calendar/issues/117)) ([959e138](https://github.com/Shir0o/shared-calendar/commit/959e138275989edec7056704ceb6b3e3e9304d03))
+
 ## [1.2.9](https://github.com/Shir0o/shared-calendar/compare/v1.2.8...v1.2.9) (2026-12-22)
 
 
