@@ -1,9 +1,10 @@
-// Sentry error and performance monitoring, kept inside Sentry's free plan.
+// Sentry error monitoring, kept inside Sentry's free plan.
 // - Runs only in production builds with VITE_SENTRY_DSN set and after the user
 //   has explicitly opted in, so local dev never uses quota and nothing is sent
 //   pre-consent (CIPA).
-// - No session replay (AGENTS.md §6); emails, IPs, query strings and sensitive
-//   fields are stripped from errors, breadcrumbs and transactions.
+// - No session replay or performance tracing (AGENTS.md §6); emails, IPs,
+//   query strings, DOM breadcrumbs and sensitive fields are stripped from
+//   errors, breadcrumbs and transactions.
 import * as Sentry from '@sentry/react';
 import { getTelemetryConsent } from './consent';
 
@@ -64,6 +65,10 @@ function scrubValue(value: unknown): unknown {
 export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb | null {
   const category = breadcrumb.category ?? '';
   if (category === 'console' || category.startsWith('console.')) return null;
+  if (category.startsWith('ui.')) {
+    const serialized = `${breadcrumb.message ?? ''} ${JSON.stringify(breadcrumb.data ?? {})}`;
+    if (/title=/i.test(serialized)) return null;
+  }
   if (breadcrumb.message) {
     if (EMAIL_RE.test(breadcrumb.message)) return null;
     breadcrumb.message = scrubText(breadcrumb.message);
@@ -151,12 +156,10 @@ export function initSentry(): void {
     dsn: import.meta.env.VITE_SENTRY_DSN,
     environment: 'production',
     integrations: [
-      Sentry.browserTracingIntegration({
-        shouldCreateSpanForRequest: (url) => !isNoisyRequest(url),
-      }),
+      // Never capture DOM click/keypress targets; their attributes can expose
+      // calendar event titles.
+      Sentry.breadcrumbsIntegration({ dom: false }),
     ],
-    // 20% of page loads; a small team stays far below the 5M span free quota.
-    tracesSampleRate: 0.2,
     beforeSend: createBeforeSend(),
     beforeSendTransaction: createBeforeSendTransaction(),
     beforeBreadcrumb: scrubBreadcrumb,

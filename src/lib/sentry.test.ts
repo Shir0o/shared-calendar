@@ -11,13 +11,14 @@ import {
 
 vi.mock('@sentry/react', () => ({
   init: vi.fn(),
-  browserTracingIntegration: vi.fn(() => ({})),
+  breadcrumbsIntegration: vi.fn((options) => ({ name: 'Breadcrumbs', options })),
 }));
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.mocked(Sentry.init).mockClear();
+  vi.mocked(Sentry.breadcrumbsIntegration).mockClear();
 });
 
 describe('isNoisyRequest', () => {
@@ -215,6 +216,9 @@ describe('initSentry consent gate', () => {
     store.set('lattice.telemetry-consent', 'granted');
     initSentry();
     expect(Sentry.init).toHaveBeenCalledTimes(1);
+    expect(Sentry.breadcrumbsIntegration).toHaveBeenCalledWith({ dom: false });
+    const options = vi.mocked(Sentry.init).mock.calls[0]?.[0];
+    expect(options?.tracesSampleRate).toBeUndefined();
 
     initSentry();
     expect(Sentry.init).toHaveBeenCalledTimes(1);
@@ -243,5 +247,23 @@ describe('scrubBreadcrumb', () => {
     expect(
       scrubBreadcrumb({ category: 'ui.click', message: 'clicked user@example.com' } as Sentry.Breadcrumb),
     ).toBeNull();
+  });
+
+  it('omits UI breadcrumbs that capture title attributes', () => {
+    expect(
+      scrubBreadcrumb({
+        category: 'ui.click',
+        message: 'button[title="Team offsite"]',
+      } as Sentry.Breadcrumb),
+    ).toBeNull();
+    expect(
+      scrubBreadcrumb({
+        category: 'ui.input',
+        data: { selector: 'a[title="Dentist"]' },
+      } as Sentry.Breadcrumb),
+    ).toBeNull();
+    expect(
+      scrubBreadcrumb({ category: 'ui.click', message: 'button#add-event' } as Sentry.Breadcrumb),
+    ).not.toBeNull();
   });
 });
