@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/Shir0o/shared-calendar/compare/v1.2.10...v1.3.0) (2026-12-22)
+
+
+### Features
+
+* **privacy:** add in-app control to withdraw Sentry telemetry consent (closes [#114](https://github.com/Shir0o/shared-calendar/issues/114)) ([#119](https://github.com/Shir0o/shared-calendar/issues/119)) ([53b0149](https://github.com/Shir0o/shared-calendar/commit/53b014942ccf6078877e24280219264b4d2cb68a))
+
 ## [1.2.10](https://github.com/Shir0o/shared-calendar/compare/v1.2.9...v1.2.10) (2026-12-22)
 
 
