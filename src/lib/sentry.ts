@@ -6,7 +6,7 @@
 //   query strings, DOM breadcrumbs and sensitive fields are stripped from
 //   errors, breadcrumbs and transactions.
 import * as Sentry from '@sentry/react';
-import { getTelemetryConsent } from './consent';
+import { getTelemetryConsent, setTelemetryConsent } from './consent';
 
 // Background Google traffic (auth, Firestore long-poll) makes slow, noisy
 // spans that tell us nothing about the app.
@@ -165,4 +165,16 @@ export function initSentry(): void {
     beforeBreadcrumb: scrubBreadcrumb,
   });
   initialized = true;
+}
+
+export function grantTelemetryConsent(): void {
+  setTelemetryConsent('granted');
+  initSentry();
+}
+
+export function withdrawTelemetryConsent(): void {
+  setTelemetryConsent('denied');
+  if (!initialized) return;
+  initialized = false;
+  void Sentry.close();
 }

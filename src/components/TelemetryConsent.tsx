@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { getTelemetryConsent, setTelemetryConsent } from '../lib/consent';
-import { initSentry, isTelemetryConfigured } from '../lib/sentry';
+import { getTelemetryConsent } from '../lib/consent';
+import { grantTelemetryConsent, isTelemetryConfigured, withdrawTelemetryConsent } from '../lib/sentry';
 
 // One-time opt-in prompt for Sentry error reporting. Renders only in a
 // production build with a DSN configured and no stored choice yet.
@@ -11,8 +11,8 @@ export const TelemetryConsent = () => {
   if (!pending) return null;
 
   const choose = (choice: 'granted' | 'denied') => {
-    setTelemetryConsent(choice);
-    if (choice === 'granted') initSentry();
+    if (choice === 'granted') grantTelemetryConsent();
+    else withdrawTelemetryConsent();
     setPending(false);
   };
 
