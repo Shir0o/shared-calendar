@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/Shir0o/shared-calendar/compare/v1.3.0...v1.3.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui:** polish gate accessibility, focus rings, and touch targets ([#125](https://github.com/Shir0o/shared-calendar/issues/125)) ([76f748e](https://github.com/Shir0o/shared-calendar/commit/76f748e709257ad07bd024141c493a82fa265209))
+
 ## [1.3.0](https://github.com/Shir0o/shared-calendar/compare/v1.2.10...v1.3.0) (2026-12-22)
 
 
