@@ -6,29 +6,30 @@ import { useInitialThemeClass } from '../components/TweaksPanel';
 export const Gate = () => {
   const { signInMember, signInGoogle } = useAuth();
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{ source: 'password' | 'google'; message: string } | null>(null);
   const themeClass = useInitialThemeClass();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setError('');
+    setError(null);
     try {
       await signInMember(password);
     } catch {
-      setError('Incorrect password.');
+      setError({ source: 'password', message: 'Incorrect password.' });
       setBusy(false);
     }
   };
 
   const google = async () => {
     if (busy) return;
-    setError('');
+    setError(null);
     try {
       await signInGoogle();
     } catch {
-      setError('Google sign-in failed or was cancelled.');
+      setError({ source: 'google', message: 'Google sign-in failed or was cancelled.' });
     }
   };
 
@@ -48,23 +49,38 @@ export const Gate = () => {
         <p className="gate-lead">A shared event calendar. Enter the team password to view and add events.</p>
 
         <form onSubmit={submit} className="gate-form">
+          <input type="text" name="username" autoComplete="username" value="team" readOnly tabIndex={-1} aria-hidden="true" className="sr-only" />
           <label htmlFor="gate-password" className="modal-label">Team password</label>
-          <input
-            id="gate-password"
-            name="password"
-            type="password"
-            className="modal-input mono"
-            value={password}
-            autoComplete="current-password"
-            autoFocus
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? 'gate-error' : undefined}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setError('');
-            }}
-            placeholder="••••••••"
-          />
+          <div className="gate-pw-wrap">
+            <input
+              id="gate-password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              className="modal-input mono"
+              value={password}
+              autoComplete="current-password"
+              autoFocus
+              aria-invalid={error?.source === 'password' ? true : undefined}
+              aria-describedby={error?.source === 'password' ? 'gate-error' : undefined}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError(null);
+              }}
+              placeholder="••••••••"
+            />
+            <button
+              type="button"
+              className="gate-pw-toggle"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+            >
+              <Icon name={showPassword ? 'eyeOff' : 'eye'} size={16} />
+            </button>
+          </div>
+          {error?.source === 'password' && (
+            <div id="gate-error" className="gate-error" role="alert">{error.message}</div>
+          )}
           <button type="submit" className="btn btn-primary gate-submit" disabled={busy || !password} aria-busy={busy || undefined}>
             <Icon name="lock" size={12} />
             <span>{busy ? 'Unlocking…' : 'Enter calendar'}</span>
@@ -73,12 +89,20 @@ export const Gate = () => {
 
         <div className="gate-divider mono">or</div>
 
-        <button type="button" className="btn btn-ghost gate-google" onClick={google} disabled={busy}>
+        <button
+          type="button"
+          className="btn btn-ghost gate-google"
+          onClick={google}
+          disabled={busy}
+          aria-describedby={error?.source === 'google' ? 'gate-error' : undefined}
+        >
           <Icon name="google" size={15} />
           <span>Sign in as admin with Google</span>
         </button>
 
-        {error && <div id="gate-error" className="gate-error mono" role="alert">{error}</div>}
+        {error?.source === 'google' && (
+          <div id="gate-error" className="gate-error" role="alert">{error.message}</div>
+        )}
       </div>
     </main>
   );
