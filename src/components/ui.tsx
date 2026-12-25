@@ -6,7 +6,8 @@ type IconName =
   | 'chevL' | 'chevR' | 'chevD' | 'chevU' | 'plus' | 'search' | 'close'
   | 'cal' | 'clock' | 'pin' | 'edit' | 'trash' | 'filter' | 'grid' | 'list'
   | 'bars' | 'year' | 'today' | 'drag' | 'check' | 'spark' | 'arrow' | 'bell'
-  | 'repeat' | 'warn' | 'lock' | 'google' | 'logout' | 'shield' | 'sliders';
+  | 'repeat' | 'warn' | 'lock' | 'google' | 'logout' | 'shield' | 'sliders'
+  | 'eye' | 'eyeOff';
 
 const PATHS: Record<IconName, ReactNode> = {
   chevL: <polyline points="9.5 3.5 4.5 8 9.5 12.5" />,
@@ -38,6 +39,8 @@ const PATHS: Record<IconName, ReactNode> = {
   logout: <g><path d="M6 3.5H3.5v9H6" /><polyline points="9 5 12.5 8 9 11" /><line x1="12.5" y1="8" x2="6" y2="8" /></g>,
   shield: <g><path d="M8 2l5 2v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V4z" /><polyline points="5.8 8 7.3 9.5 10.2 6.5" /></g>,
   sliders: <g><line x1="2.5" y1="4" x2="13.5" y2="4" /><circle cx="10" cy="4" r="1.6" fill="currentColor" stroke="none" /><line x1="2.5" y1="8" x2="13.5" y2="8" /><circle cx="6" cy="8" r="1.6" fill="currentColor" stroke="none" /><line x1="2.5" y1="12" x2="13.5" y2="12" /><circle cx="9" cy="12" r="1.6" fill="currentColor" stroke="none" /></g>,
+  eye: <g><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></g>,
+  eyeOff: <g><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /><line x1="2.5" y1="2.5" x2="13.5" y2="13.5" /></g>,
   google: (
     <g stroke="none">
       <path fill="#4285F4" d="M14.4 8.16c0-.46-.04-.9-.12-1.32H8v2.5h3.6a3.08 3.08 0 0 1-1.33 2.02v1.68h2.15c1.26-1.16 1.98-2.87 1.98-4.88z" />
