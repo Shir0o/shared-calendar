@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.2](https://github.com/Shir0o/shared-calendar/compare/v1.3.1...v1.3.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **privacy:** guard ICS DNS SSRF and rate-limit MCP consent ([#127](https://github.com/Shir0o/shared-calendar/issues/127)) ([463441d](https://github.com/Shir0o/shared-calendar/commit/463441d37a6eb7d7cea30ea6c6e9a0329e708672))
+
 ## [1.3.1](https://github.com/Shir0o/shared-calendar/compare/v1.3.0...v1.3.1) (2026-12-25)
 
 
