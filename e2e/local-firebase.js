@@ -21,10 +21,9 @@ export default function startProxy() {
 
   const server = https.createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
     const host = req.headers.host.split(':')[0];
-    const target = host.startsWith('firestore.')
-      ? new URL(req.url, FIRESTORE)
-      : new URL(`/${host}${req.url}`, AUTH);
-    const upstream = http.request(target, { method: req.method, headers: { ...req.headers, host: target.host } }, (answer) => {
+    const [port, path] = host.startsWith('firestore.') ? [8080, req.url] : [9099, `/${host}${req.url}`];
+    const options = { host: '127.0.0.1', port, path, method: req.method, headers: { ...req.headers, host: `127.0.0.1:${port}` } };
+    const upstream = http.request(options, (answer) => {
       res.writeHead(answer.statusCode, answer.headers);
       res.flushHeaders();
       answer.pipe(res);
