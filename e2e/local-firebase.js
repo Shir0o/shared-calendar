@@ -22,7 +22,9 @@ export default function startProxy() {
   const server = https.createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
     const host = req.headers.host.split(':')[0];
     const [port, path] = host.startsWith('firestore.') ? [8080, req.url] : [9099, `/${host}${req.url}`];
-    const options = { host: '127.0.0.1', port, path, method: req.method, headers: { ...req.headers, host: `127.0.0.1:${port}` } };
+    // A fresh connection each time: a write sent on one that just closed would be
+    // sent twice.
+    const options = { agent: false, host: '127.0.0.1', port, path, method: req.method, headers: { ...req.headers, host: `127.0.0.1:${port}` } };
     const upstream = http.request(options, (answer) => {
       res.writeHead(answer.statusCode, answer.headers);
       res.flushHeaders();
