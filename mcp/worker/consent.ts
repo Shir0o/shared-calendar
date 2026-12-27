@@ -19,6 +19,9 @@ export async function handleConsent(request: Request, env: Env, _ctx: ExecutionC
     return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, POST' } });
   }
 
+  const limited = await rateLimit(request, env);
+  if (limited) return limited;
+
   const body = await request.formData();
   const password = String(body.get('password') ?? '');
   const handle = String(body.get('handle') ?? '');
@@ -43,6 +46,45 @@ export async function handleConsent(request: Request, env: Env, _ctx: ExecutionC
   const headers = new Headers(approved.headers);
   headers.set('location', redirectTo);
   return new Response(null, { status: 302, headers });
+}
+
+const RATE_LIMIT_MAX = 10;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+
+async function rateLimit(request: Request, env: Env): Promise<Response | null> {
+  const now = Date.now();
+  const windowId = Math.floor(now / RATE_LIMIT_WINDOW_MS);
+  const bucket = await rateLimitBucket(request, env);
+  const key = `consent-ratelimit:${bucket}:${windowId}`;
+  const count = Number(await env.OAUTH_KV.get(key)) || 0;
+  if (count >= RATE_LIMIT_MAX) {
+    const retryAfter = Math.max(1, Math.ceil(((windowId + 1) * RATE_LIMIT_WINDOW_MS - now) / 1000));
+    return new Response('Too many attempts. Try again later.', {
+      status: 429,
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'retry-after': String(retryAfter),
+      },
+    });
+  }
+  await env.OAUTH_KV.put(key, String(count + 1), { expirationTtl: 120 });
+  return null;
+}
+
+async function rateLimitBucket(request: Request, env: Env): Promise<string> {
+  const secret = env.MCP_ACCESS_PASSWORD || env.MCP_AUTH_TOKEN;
+  if (!secret) return 'fallback';
+  const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(ip)));
+  return Array.from(signature, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 async function verifyTeamPassword(env: Env, password: string): Promise<boolean> {
