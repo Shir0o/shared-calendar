@@ -4,10 +4,22 @@
 //      consent handle (cookie + one-time handle, no CSRF token of our own).
 // POST /authorize verifies the password against Firebase Auth, then issues the
 //      authorization code for the shared member account.
-import type { AuthRequest, ConsentTransaction } from '@cloudflare/workers-oauth-provider';
-import type { Env } from './index';
+import type { AuthRequest, ConsentTransaction, OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 
-export async function handleConsent(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
+export interface ConsentRateLimiterBinding {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
+export interface ConsentEnv {
+  OAUTH_PROVIDER: OAuthHelpers;
+  FIREBASE_WEB_API_KEY?: string;
+  MEMBER_EMAIL: string;
+  MCP_ACCESS_PASSWORD?: string;
+  CONSENT_RATE_LIMITER: ConsentRateLimiterBinding;
+  CONSENT_RATE_LIMIT_SALT?: string;
+}
+
+export async function handleConsent(request: Request, env: ConsentEnv): Promise<Response> {
   const helpers = env.OAUTH_PROVIDER;
 
   if (request.method === 'GET') {
@@ -48,37 +60,30 @@ export async function handleConsent(request: Request, env: Env, _ctx: ExecutionC
   return new Response(null, { status: 302, headers });
 }
 
-const RATE_LIMIT_MAX = 10;
-const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_RETRY_AFTER_SECONDS = 60;
+// Dedicated domain-separated salt: buckets never key off optional auth secrets.
+const DEFAULT_RATE_LIMIT_SALT = 'lattice-consent-rate-limit-v1';
 
-async function rateLimit(request: Request, env: Env): Promise<Response | null> {
-  const now = Date.now();
-  const windowId = Math.floor(now / RATE_LIMIT_WINDOW_MS);
-  const bucket = await rateLimitBucket(request, env);
-  const key = `consent-ratelimit:${bucket}:${windowId}`;
-  const count = Number(await env.OAUTH_KV.get(key)) || 0;
-  if (count >= RATE_LIMIT_MAX) {
-    const retryAfter = Math.max(1, Math.ceil(((windowId + 1) * RATE_LIMIT_WINDOW_MS - now) / 1000));
-    return new Response('Too many attempts. Try again later.', {
-      status: 429,
-      headers: {
-        'content-type': 'text/plain; charset=utf-8',
-        'retry-after': String(retryAfter),
-      },
-    });
-  }
-  await env.OAUTH_KV.put(key, String(count + 1), { expirationTtl: 120 });
-  return null;
+async function rateLimit(request: Request, env: ConsentEnv): Promise<Response | null> {
+  const key = await rateLimitKey(request, env);
+  const outcome = await env.CONSENT_RATE_LIMITER.limit({ key });
+  if (outcome.success) return null;
+  return new Response('Too many attempts. Try again later.', {
+    status: 429,
+    headers: {
+      'content-type': 'text/plain; charset=utf-8',
+      'retry-after': String(RATE_LIMIT_RETRY_AFTER_SECONDS),
+    },
+  });
 }
 
-async function rateLimitBucket(request: Request, env: Env): Promise<string> {
-  const secret = env.MCP_ACCESS_PASSWORD || env.MCP_AUTH_TOKEN;
-  if (!secret) return 'fallback';
+async function rateLimitKey(request: Request, env: ConsentEnv): Promise<string> {
+  const salt = env.CONSENT_RATE_LIMIT_SALT || DEFAULT_RATE_LIMIT_SALT;
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
     'raw',
-    encoder.encode(secret),
+    encoder.encode(salt),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign'],
@@ -87,7 +92,7 @@ async function rateLimitBucket(request: Request, env: Env): Promise<string> {
   return Array.from(signature, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function verifyTeamPassword(env: Env, password: string): Promise<boolean> {
+async function verifyTeamPassword(env: ConsentEnv, password: string): Promise<boolean> {
   if (!password) return false;
   if (env.MCP_ACCESS_PASSWORD) {
     const encoder = new TextEncoder();

@@ -9,6 +9,12 @@ compatibility_flags = ["nodejs_compat"]
 binding = "OAUTH_KV"
 id = "9dce9b56a2254839b32891f125d553d0"
 
+# Atomic per-IP limiter for POST /authorize (see worker/consent.ts).
+[[ratelimits]]
+name = "CONSENT_RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
 [vars]
 FIREBASE_PROJECT_ID = "cisa-cal"
 MEMBER_EMAIL = "members@cisa-cal.web.app"
