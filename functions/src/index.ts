@@ -21,7 +21,7 @@ import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { onCall, HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
-import { fetchIcs } from './ics-fetch.js';
+import { fetchIcs as fetchIcsResource, IcsFetchError } from './ics-fetch.js';
 import { eventsFromIcs, type ParsedEvent } from './ical.js';
 import { planFeedSync, type ExistingDoc } from './sync.js';
 import {
@@ -77,6 +77,15 @@ async function isAdminOrOwner(req: CallableRequest): Promise<boolean> {
   // and firestore.rules `emailKey()`. Keep these three in sync.
   const snap = await db.collection('admins').doc(email).get();
   return snap.exists && snap.data()?.approved === true;
+}
+
+async function fetchIcs(url: string): Promise<string> {
+  try {
+    return await fetchIcsResource(url);
+  } catch (e) {
+    if (e instanceof IcsFetchError) throw new HttpsError(e.code, e.message);
+    throw e;
+  }
 }
 
 // ─── Callables ───────────────────────────────────────────────────────────────

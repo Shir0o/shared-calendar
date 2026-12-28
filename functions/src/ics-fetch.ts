@@ -7,10 +7,21 @@
 import { lookup } from 'node:dns/promises';
 import { request as httpsRequest } from 'node:https';
 import { isIP, type LookupFunction } from 'node:net';
-import { HttpsError } from 'firebase-functions/v2/https';
 
 /** Maximum accepted ICS response body size. */
 export const MAX_ICS_BYTES = 5 * 1024 * 1024;
+
+export type IcsFetchErrorCode = 'invalid-argument' | 'failed-precondition' | 'deadline-exceeded';
+
+export class IcsFetchError extends Error {
+  readonly code: IcsFetchErrorCode;
+
+  constructor(code: IcsFetchErrorCode, message: string) {
+    super(message);
+    this.name = 'IcsFetchError';
+    this.code = code;
+  }
+}
 
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_REDIRECTS = 3;
@@ -103,28 +114,28 @@ function isBlockedIp(ip: string): boolean {
 
 function validateIcsUrl(url: string): URL {
   if (!/^https:\/\//i.test(url)) {
-    throw new HttpsError('invalid-argument', 'A full https:// URL is required.');
+    throw new IcsFetchError('invalid-argument', 'A full https:// URL is required.');
   }
   let parsed: URL;
   try {
     parsed = new URL(url);
   } catch {
-    throw new HttpsError('invalid-argument', 'A valid https:// URL is required.');
+    throw new IcsFetchError('invalid-argument', 'A valid https:// URL is required.');
   }
   if (parsed.username || parsed.password) {
-    throw new HttpsError('invalid-argument', 'URLs with credentials are not allowed.');
+    throw new IcsFetchError('invalid-argument', 'URLs with credentials are not allowed.');
   }
   if (parsed.port && parsed.port !== '443' && parsed.port !== '80') {
-    throw new HttpsError('invalid-argument', 'URL port is not allowed.');
+    throw new IcsFetchError('invalid-argument', 'URL port is not allowed.');
   }
   const hostname = parsed.hostname.toLowerCase().replace(/\.$/, '');
   if (hostname === 'localhost' || hostname.endsWith('.localhost')) {
-    throw new HttpsError('invalid-argument', 'URL host is not allowed.');
+    throw new IcsFetchError('invalid-argument', 'URL host is not allowed.');
   }
   const bare = hostname.startsWith('[') && hostname.endsWith(']') ? hostname.slice(1, -1) : hostname;
   const isV4Literal = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(bare);
   if ((isV4Literal || isIP(bare) === 6) && isBlockedIp(bare)) {
-    throw new HttpsError('invalid-argument', 'URL host is not allowed.');
+    throw new IcsFetchError('invalid-argument', 'URL host is not allowed.');
   }
   return parsed;
 }
@@ -147,10 +158,10 @@ async function pinResolution(url: URL, resolveHost: IcsResolveHost): Promise<Loo
   try {
     addresses = await resolveHost(hostname);
   } catch {
-    throw new HttpsError('invalid-argument', 'URL host could not be resolved.');
+    throw new IcsFetchError('invalid-argument', 'URL host could not be resolved.');
   }
   if (addresses.length === 0 || addresses.some((a) => isBlockedIp(a.address))) {
-    throw new HttpsError('invalid-argument', 'URL host is not allowed.');
+    throw new IcsFetchError('invalid-argument', 'URL host is not allowed.');
   }
   return pinnedLookup(addresses[0].address, addresses[0].family);
 }
@@ -192,7 +203,7 @@ async function readCappedBody(body: AsyncIterable<string | Uint8Array>, limit: n
     const buf = Buffer.from(chunk);
     total += buf.length;
     if (total > limit) {
-      throw new HttpsError('failed-precondition', 'Calendar feed is too large.');
+      throw new IcsFetchError('failed-precondition', 'Calendar feed is too large.');
     }
     chunks.push(buf);
   }
@@ -213,29 +224,29 @@ export async function fetchIcs(url: string, deps: IcsFetchDeps = {}): Promise<st
       if (res.status >= 300 && res.status < 400) {
         res.destroy();
         if (hop === MAX_REDIRECTS) {
-          throw new HttpsError('failed-precondition', 'Calendar feed redirected too many times.');
+          throw new IcsFetchError('failed-precondition', 'Calendar feed redirected too many times.');
         }
         const location = headerValue(res.headers, 'location');
         if (!location) {
-          throw new HttpsError('failed-precondition', 'Calendar feed redirect had no Location.');
+          throw new IcsFetchError('failed-precondition', 'Calendar feed redirect had no Location.');
         }
         let next: string;
         try {
           next = new URL(location, current).toString();
         } catch {
-          throw new HttpsError('failed-precondition', 'Calendar feed redirected to an invalid URL.');
+          throw new IcsFetchError('failed-precondition', 'Calendar feed redirected to an invalid URL.');
         }
         current = validateIcsUrl(next);
         continue;
       }
       if (res.status < 200 || res.status >= 300) {
         res.destroy();
-        throw new HttpsError('failed-precondition', `Couldn't fetch calendar (HTTP ${res.status}).`);
+        throw new IcsFetchError('failed-precondition', `Couldn't fetch calendar (HTTP ${res.status}).`);
       }
       const declared = Number(headerValue(res.headers, 'content-length'));
       if (Number.isFinite(declared) && declared > MAX_ICS_BYTES) {
         res.destroy();
-        throw new HttpsError('failed-precondition', 'Calendar feed is too large.');
+        throw new IcsFetchError('failed-precondition', 'Calendar feed is too large.');
       }
       try {
         return await readCappedBody(res.body, MAX_ICS_BYTES);
@@ -244,10 +255,10 @@ export async function fetchIcs(url: string, deps: IcsFetchDeps = {}): Promise<st
         throw e;
       }
     }
-    throw new HttpsError('failed-precondition', 'Calendar feed redirected too many times.');
+    throw new IcsFetchError('failed-precondition', 'Calendar feed redirected too many times.');
   } catch (e) {
     if ((e as { name?: string }).name === 'AbortError') {
-      throw new HttpsError('deadline-exceeded', 'Calendar feed timed out (10s).');
+      throw new IcsFetchError('deadline-exceeded', 'Calendar feed timed out (10s).');
     }
     throw e;
   } finally {
