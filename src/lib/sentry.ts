@@ -163,6 +163,14 @@ export function initSentry(): void {
     beforeSend: createBeforeSend(),
     beforeSendTransaction: createBeforeSendTransaction(),
     beforeBreadcrumb: scrubBreadcrumb,
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      stackFrameVariables: false,
+    },
   });
   initialized = true;
 }
