@@ -50,13 +50,26 @@ async function constantTimeMatches(provided: string, expected: string | undefine
   return diff === 0;
 }
 
+const SECURITY_HEADERS = {
+  'x-frame-options': 'DENY',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'strict-transport-security': 'max-age=31536000; includeSubDomains',
+  'cache-control': 'no-store',
+};
+
+const HTML_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+
 const defaultHandler = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === '/authorize') return handleConsent(request, env, ctx);
-    if (pathname === '/healthz') return new Response('ok', { headers: { 'content-type': 'text/plain' } });
+    if (pathname === '/healthz') {
+      return new Response('ok', { headers: { 'content-type': 'text/plain', ...SECURITY_HEADERS } });
+    }
     if (pathname === '/') return landing();
-    return new Response('Not found', { status: 404 });
+    return new Response('Not found', { status: 404, headers: { ...SECURITY_HEADERS } });
   },
 };
 
@@ -113,5 +126,11 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 function landing(): Response {
-  return new Response(landingHtml(), { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  return new Response(landingHtml(), {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'content-security-policy': HTML_CSP,
+      ...SECURITY_HEADERS,
+    },
+  });
 }
