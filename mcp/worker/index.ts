@@ -7,15 +7,14 @@
 // Headless MCP clients (Antigravity, Claude Code) may alternatively present a
 // static `Authorization: Bearer <MCP_AUTH_TOKEN>` token when the `MCP_AUTH_TOKEN`
 // Worker secret is configured.
-import OAuthProvider, { type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
+import OAuthProvider from '@cloudflare/workers-oauth-provider';
 import { handleMcp } from './mcp';
-import { handleConsent } from './consent';
+import { handleConsent, type ConsentEnv } from './consent';
 import { parsePublicUrl } from './public-url';
 import { landingHtml } from './landing';
 
-export interface Env {
+export interface Env extends ConsentEnv {
   OAUTH_KV: KVNamespace;
-  OAUTH_PROVIDER: OAuthHelpers;
   /**
    * Public HTTPS origin of this Worker (custom domain preferred), with no
    * path; validated by parsePublicUrl(). It is the RFC 9728 resource identifier and must match the
@@ -24,13 +23,9 @@ export interface Env {
    */
   PUBLIC_URL?: string;
   FIREBASE_PROJECT_ID: string;
-  FIREBASE_WEB_API_KEY?: string;
-  MEMBER_EMAIL: string;
   MCP_MEMBER_ID?: string;
   /** Service-account JSON, set with `wrangler secret put`. */
   FIREBASE_SERVICE_ACCOUNT: string;
-  /** Optional consent-screen shared password, set with `wrangler secret put`. */
-  MCP_ACCESS_PASSWORD?: string;
   /** Optional static Bearer token for headless CLI / IDE MCP clients. */
   MCP_AUTH_TOKEN?: string;
   MCP_ACTOR?: string;
@@ -62,9 +57,9 @@ const HTML_CSP =
   "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
 const defaultHandler = {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (pathname === '/authorize') return handleConsent(request, env, ctx);
+    if (pathname === '/authorize') return handleConsent(request, env);
     if (pathname === '/healthz') {
       return new Response('ok', { headers: { 'content-type': 'text/plain', ...SECURITY_HEADERS } });
     }

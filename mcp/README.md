@@ -129,6 +129,7 @@ npx wrangler kv namespace create OAUTH_KV   # paste the id into wrangler.toml
 npx wrangler secret put FIREBASE_SERVICE_ACCOUNT   # service-account JSON, one line
 npx wrangler secret put FIREBASE_WEB_API_KEY
 npx wrangler secret put PUBLIC_URL   # deployed origin, e.g. https://mcp.example.com (no trailing slash)
+npx wrangler secret put CONSENT_RATE_LIMIT_SALT   # optional dedicated salt for per-IP consent rate-limit keys
 npx wrangler deploy
 ```
 
