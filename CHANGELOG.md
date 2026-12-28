@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.3](https://github.com/Shir0o/shared-calendar/compare/v1.3.2...v1.3.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **privacy:** restrict Sentry dataCollection and add security headers ([#130](https://github.com/Shir0o/shared-calendar/issues/130)) ([d04c882](https://github.com/Shir0o/shared-calendar/commit/d04c88212f74db25a9cd6cc0127317028b01241e))
+
 ## [1.3.2](https://github.com/Shir0o/shared-calendar/compare/v1.3.1...v1.3.2) (2026-12-27)
 
 
