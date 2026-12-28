@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.4](https://github.com/Shir0o/shared-calendar/compare/v1.3.3...v1.3.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **security:** isolate consent rate limits, pin ICS DNS, SHA-pin actions ([#133](https://github.com/Shir0o/shared-calendar/issues/133)) ([5b250ee](https://github.com/Shir0o/shared-calendar/commit/5b250ee61991b29469926c2ae4e9269047b98814))
+
 ## [1.3.3](https://github.com/Shir0o/shared-calendar/compare/v1.3.2...v1.3.3) (2026-12-28)
 
 
