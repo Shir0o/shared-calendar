@@ -66,7 +66,7 @@ export const Gate = () => {
                 setPassword(e.target.value);
                 setError(null);
               }}
-              placeholder="••••••••"
+              placeholder="Enter team password"
             />
             <button
               type="button"

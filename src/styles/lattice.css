@@ -1410,6 +1410,12 @@ body {
 }
 .gate-form { display: flex; flex-direction: column; gap: 8px; }
 .gate-form .modal-input { min-height: 44px; font-size: 16px; padding-right: 44px; }
+.gate-form .modal-input::placeholder { color: var(--ink-2); opacity: 1; }
+.gate-form .modal-input[aria-invalid="true"] { border-color: var(--danger); }
+.gate-form .modal-input[aria-invalid="true"]:focus-visible {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-border);
+}
 .gate-pw-wrap { position: relative; }
 .gate-pw-toggle {
   position: absolute; top: 0; right: 0;
