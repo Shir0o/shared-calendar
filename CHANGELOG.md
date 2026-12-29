@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.5](https://github.com/Shir0o/shared-calendar/compare/v1.3.4...v1.3.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ui:** clarify gate password placeholder and invalid state ([#135](https://github.com/Shir0o/shared-calendar/issues/135)) ([77aa9ea](https://github.com/Shir0o/shared-calendar/commit/77aa9ea5e0051479783d7b172327d9a13111c69d))
+
 ## [1.3.4](https://github.com/Shir0o/shared-calendar/compare/v1.3.3...v1.3.4) (2026-12-28)
 
 
