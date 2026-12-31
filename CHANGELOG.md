@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.7](https://github.com/Shir0o/shared-calendar/compare/v1.3.6...v1.3.7) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** patch glob and ws via npm overrides (closes [#142](https://github.com/Shir0o/shared-calendar/issues/142)) ([#143](https://github.com/Shir0o/shared-calendar/issues/143)) ([8f85b6f](https://github.com/Shir0o/shared-calendar/commit/8f85b6fd1b9d557681a0bb7f3638e7e642e2e5e7))
+
 ## [1.3.6](https://github.com/Shir0o/shared-calendar/compare/v1.3.5...v1.3.6) (2026-12-31)
 
 
