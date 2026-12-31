@@ -47,7 +47,15 @@ function mapRRule(recur: Recur): ParsedRRule | undefined {
 }
 
 export function eventsFromIcs(text: string): ParsedEvent[] {
-  const jcal = ICAL.parse(text);
+  let jcal: ReturnType<typeof ICAL.parse>;
+  try {
+    jcal = ICAL.parse(text);
+  } catch (e) {
+    // Never propagate raw parser messages: some include the offending ICS line,
+    // which may contain attendee emails, descriptions, or locations.
+    const name = e instanceof Error && e.name ? e.name : 'Error';
+    throw new Error(`Invalid iCalendar data (${name})`);
+  }
   const root = new ICAL.Component(jcal);
   const vevents = root.name === 'vevent' ? [root] : root.getAllSubcomponents('vevent');
 
