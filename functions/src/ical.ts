@@ -54,6 +54,7 @@ export function eventsFromIcs(text: string): ParsedEvent[] {
     // Never propagate raw parser messages: some include the offending ICS line,
     // which may contain attendee emails, descriptions, or locations.
     const name = e instanceof Error && e.name ? e.name : 'Error';
+    // eslint-disable-next-line preserve-caught-error -- intentionally drop raw ParserError to avoid leaking ICS line PII
     throw new Error(`Invalid iCalendar data (${name})`);
   }
   const root = new ICAL.Component(jcal);
