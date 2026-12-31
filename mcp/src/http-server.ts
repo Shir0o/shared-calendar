@@ -8,8 +8,9 @@
  *
  * Environment:
  * - `PORT` — listening port (default 8080).
- * - `MCP_AUTH_TOKEN` — Bearer token required on `/mcp`. Required when
- *   `NODE_ENV=production`; otherwise the server starts with a loud warning.
+ * - `HOST` — bind address (default 127.0.0.1; set 0.0.0.0 for containers).
+ * - `MCP_AUTH_TOKEN` — Bearer token required on `/mcp`. Required always; the
+ *   server refuses to start if it is missing.
  */
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -19,22 +20,16 @@ import { createCalendarServer } from './server';
 import { createStore, logToStderr } from './store';
 
 const PORT = Number(process.env.PORT ?? 8080);
+const HOST = process.env.HOST?.trim() || '127.0.0.1';
 const AUTH_TOKEN = process.env.MCP_AUTH_TOKEN?.trim();
-const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const MAX_BODY_BYTES = 1024 * 1024;
 
 if (!AUTH_TOKEN) {
-  if (IS_PRODUCTION) {
-    logToStderr(
-      '[shared-calendar-mcp-http] FATAL: MCP_AUTH_TOKEN is not set. Refusing to expose /mcp ' +
-        'unauthenticated in production. Set MCP_AUTH_TOKEN to a long random secret.',
-    );
-    process.exit(1);
-  }
   logToStderr(
-    '[shared-calendar-mcp-http] WARNING: MCP_AUTH_TOKEN is not set — /mcp is OPEN to anyone ' +
-      'who can reach this port. Set MCP_AUTH_TOKEN before exposing the server over the internet.',
+    '[shared-calendar-mcp-http] FATAL: MCP_AUTH_TOKEN is not set. Refusing to expose /mcp ' +
+      'unauthenticated. Set MCP_AUTH_TOKEN to a long random secret.',
   );
+  process.exit(1);
 }
 
 const projectId = process.env.FIREBASE_PROJECT_ID?.trim() || 'cisa-cal';
@@ -56,7 +51,7 @@ class HttpError extends Error {
 }
 
 function tokenMatches(provided: string): boolean {
-  if (!AUTH_TOKEN) return true;
+  if (!AUTH_TOKEN) return false;
   const left = Buffer.from(provided);
   const right = Buffer.from(AUTH_TOKEN);
   return left.length === right.length && timingSafeEqual(left, right);
@@ -86,7 +81,7 @@ function unauthorized(res: ServerResponse): void {
 }
 
 function authorized(req: IncomingMessage): boolean {
-  if (!AUTH_TOKEN) return true;
+  if (!AUTH_TOKEN) return false;
   const header = req.headers.authorization ?? '';
   const [scheme, token] = header.split(' ');
   return Boolean(token) && scheme.toLowerCase() === 'bearer' && tokenMatches(token);
@@ -198,10 +193,10 @@ const httpServer = createServer(async (req, res) => {
   }
 });
 
-httpServer.listen(PORT, '0.0.0.0', () => {
+httpServer.listen(PORT, HOST, () => {
   logToStderr(
-    `[shared-calendar-mcp-http] listening on 0.0.0.0:${PORT} (POST/GET/DELETE /mcp, ` +
-      `GET /healthz; auth: ${AUTH_TOKEN ? 'bearer token' : 'DISABLED'}; project: ${projectId})`,
+    `[shared-calendar-mcp-http] listening on ${HOST}:${PORT} (POST/GET/DELETE /mcp, ` +
+      `GET /healthz; auth: bearer token; project: ${projectId})`,
   );
 });
 

@@ -221,6 +221,18 @@ export const gcalSyncNow = onCall(async (req) => {
   return GcalSyncNowResponse.parse({ ok: true, count: total, written, skipped });
 });
 
+function sanitizePollError(reason: unknown): string {
+  if (!(reason instanceof Error)) return `type=${typeof reason}`;
+  const parts = [`name=${reason.name || 'Error'}`];
+  const withCode = reason as Error & { code?: unknown; status?: unknown; statusCode?: unknown };
+  if (typeof withCode.code === 'string' || typeof withCode.code === 'number') {
+    parts.push(`code=${withCode.code}`);
+  }
+  const status = typeof withCode.status === 'number' ? withCode.status : withCode.statusCode;
+  if (typeof status === 'number') parts.push(`status=${status}`);
+  return parts.join(' ');
+}
+
 // ─── Scheduled auto-pull ─────────────────────────────────────────────────────
 export const gcalPoll = onSchedule('every 30 minutes', async () => {
   const ids = await listFeedIds();
@@ -241,7 +253,7 @@ export const gcalPoll = onSchedule('every 30 minutes', async () => {
         );
       }
     } else {
-      logger.error(`gcalPoll feed=${id} failed`, r.reason);
+      logger.error(`gcalPoll feed=${id} failed ${sanitizePollError(r.reason)}`);
     }
   });
 });
