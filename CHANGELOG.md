@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.6](https://github.com/Shir0o/shared-calendar/compare/v1.3.5...v1.3.6) (2026-12-31)
+
+
+### Bug Fixes
+
+* **privacy:** sanitize ICS logs and fail closed on MCP_AUTH_TOKEN ([#140](https://github.com/Shir0o/shared-calendar/issues/140)) ([12a9ff4](https://github.com/Shir0o/shared-calendar/commit/12a9ff4a37d5898a9c1550b20ff413d332e79042))
+
 ## [1.3.5](https://github.com/Shir0o/shared-calendar/compare/v1.3.4...v1.3.5) (2026-12-29)
 
 
