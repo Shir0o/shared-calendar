@@ -1385,8 +1385,16 @@ body {
 .suggest-count { font-size: 10px; color: var(--ink-3); text-align: right; }
 
 /* ─── Gate / auth screens ─────────────────────────────────────────────────── */
-.gate-screen { grid-template-columns: 1fr; place-items: center; background: var(--bg); }
+.app.gate-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: 24px 16px;
+  background: var(--bg);
+}
 .gate-card {
+  margin: auto 0;
   width: 380px; max-width: 92vw;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1579,6 +1587,13 @@ body {
   .app,
   .app.view-month,
   .app.view-year { grid-template-columns: 1fr; }
+
+  .app.gate-screen {
+    min-height: 100dvh;
+    height: auto;
+    padding: 16px;
+    background: var(--bg);
+  }
 
   .sidebar-wrap {
     display: block;
