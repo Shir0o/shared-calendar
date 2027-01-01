@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.8](https://github.com/Shir0o/shared-calendar/compare/v1.3.7...v1.3.8) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ui:** prevent gate screen clipping on short and landscape viewports ([#145](https://github.com/Shir0o/shared-calendar/issues/145)) ([b69adfe](https://github.com/Shir0o/shared-calendar/commit/b69adfea3c9ac3642a91a69c07908fbaf6c5c615))
+
 ## [1.3.7](https://github.com/Shir0o/shared-calendar/compare/v1.3.6...v1.3.7) (2026-12-31)
 
 
